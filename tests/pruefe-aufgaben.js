@@ -36,7 +36,12 @@ function pruefeFolge(a) {
         if (!w) { fehler.push(`nach ${[...pfad, t].join(" ")}: Wolfsantwort ${wunsch} nicht erlaubt`); continue; }
         p2 = ziehe(p2, w);
         weiter(p2, k + 1, [...pfad, t, zugText(w)]);
-      } else weiter(p2, k + 1, [...pfad, t]);
+      } else {
+        const wunsch = st.antwort?.[t] ?? st.antwort?.["*"];
+        if (wunsch && ![].concat(wunsch).some((x) => zuege(p2).find((m) => zugText(m) === x)))
+          fehler.push(`nach ${[...pfad, t].join(" ")}: Wolfsantwort ${wunsch} nicht erlaubt`);
+        weiter(p2, k + 1, [...pfad, t]);
+      }
     }
   })(taktikStart(a), 0, []);
   return { fehler, wege };

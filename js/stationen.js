@@ -1378,14 +1378,20 @@ export const STATIONEN = [
       {
         art: "taktik",
         titel: "Tauschen, wenn du vorne bist",
-        stellung: { weiss: "Kg1 Td1 Te1 Bf2 Bg2 Bh2", schwarz: "Kg8 Td8 Bf7 Bg7 Bh7" },
-        ziel: { art: "folge", schritte: [{ richtig: ["d1d8"], hinweis: "Du hast einen Turm mehr. Biete dem Wolf einen Tausch an!" }] },
-        auftrag: "Ziel: Mach das Spiel einfacher!",
+        stellung: { weiss: "Kg1 Td1 Lc4 Bf2 Bg2 Bh2", schwarz: "Ke8 Td8 Bf7 Bg7 Bh7" },
+        ziel: { art: "folge", schritte: [{
+          richtig: ["d1d8"],
+          hinweis: "Du hast einen Läufer mehr. Biete dem Wolf den Turmtausch an!",
+          antwort: { "d1d8": "e8d8" },
+          danach: { wer: "eichhoernchen", text: "Der Wolfskönig hat zurückgeschlagen. Turm gegen Turm, das war ein Tausch!" },
+        }] },
+        auftrag: "Ziel: Tausch die Türme!",
         texte: [
-          { wer: "eule", text: "Du hast einen Turm mehr als der Wolf. Dann gilt: Tausche Figuren! Je weniger Figuren auf dem Brett sind, desto leichter gewinnt, wer mehr hat." },
-          { wer: "eichhoernchen", text: "Tausch die Türme!" },
+          { wer: "eule", text: "Tauschen heißt: Du schlägst eine Wolfsfigur, und der Wolf schlägt dafür eine gleich wertvolle Figur von dir. Danach haben beide eine Figur weniger." },
+          { wer: "eule", text: "Du hast einen Läufer mehr als der Wolf. Dann gilt: Tausche Figuren! Je weniger Figuren auf dem Brett sind, desto mehr zählt dein Läufer." },
+          { wer: "eichhoernchen", text: "Schlag den Wolfsturm. Keine Angst, wenn er zurückschlägt!" },
         ],
-        lob: { wer: "eule", text: "Richtig! Jetzt hat der Wolf gar keinen Turm mehr, und dein zweiter Turm gewinnt ganz leicht." },
+        lob: { wer: "eule", text: "Richtig getauscht! Jetzt hat der Wolf nur noch König und Bauern. Dein Läufer ist allein auf dem Brett und entscheidet das Spiel." },
       },
       {
         art: "taktik",

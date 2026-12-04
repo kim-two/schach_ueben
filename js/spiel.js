@@ -582,12 +582,8 @@ export function zeigeAufgabe(app, opt) {
       klang("gut");
       if (st.lob) sage(st.lob.wer, st.lob.text, st.lob.name);
       schritt++;
-      if (schritt >= aufgabe.ziel.schritte.length) {
-        await warte(st.lob ? 1600 : 700);
-        beenden(sterneFuerFehler(fehler), { fehler });
-        return;
-      }
-      // Antwort des Wolfs: für diesen Zug oder "*" (für alle); bei einer Liste der erste erlaubte Zug
+      // Antwort des Wolfs: für diesen Zug oder "*" (für alle); bei einer Liste der erste erlaubte Zug.
+      // Auch nach dem letzten Schritt möglich (z. B. um einen Rücktausch zu zeigen).
       const wunsch = st.antwort?.[t] ?? st.antwort?.["*"];
       if (wunsch) {
         await warte(st.lob ? 1600 : 500);
@@ -595,6 +591,12 @@ export function zeigeAufgabe(app, opt) {
         const antwort = liste.map((w) => legaleZuege(pos).find((z) => zugText(z) === w)).find(Boolean);
         if (antwort) await bewege(antwort);
         markiere();
+        if (st.danach) sage(st.danach.wer, st.danach.text, st.danach.name);
+      }
+      if (schritt >= aufgabe.ziel.schritte.length) {
+        await warte(st.danach ? 1800 : st.lob ? 1600 : 700);
+        beenden(sterneFuerFehler(fehler), { fehler });
+        return;
       }
       const naechster = aufgabe.ziel.schritte[schritt];
       if (naechster.text) sage(naechster.text.wer, naechster.text.text, naechster.text.name);

@@ -4,7 +4,7 @@
 // WICHTIG: Bei jeder Veröffentlichung CACHE_VERSION erhöhen (und VERSION in js/main.js),
 // sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
 // Neue Dateien unten in DATEIEN eintragen.
-const CACHE_VERSION = "0.8.0";
+const CACHE_VERSION = "0.8.1";
 const CACHE_NAME = `schach-${CACHE_VERSION}`;
 
 const DATEIEN = [
