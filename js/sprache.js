@@ -68,11 +68,12 @@ function naechstes() {
   laeuft = true;
   const meine = runde;
   const url = AUFNAHMEN[eintrag.text];
-  if (url && audioKontext()) {
+  const ctx = audioKontext();
+  // Nur abspielen, wenn der Audio-Kontext wirklich läuft – sonst bliebe es still. Dann lieber Gerätestimme.
+  if (url && ctx && ctx.state === "running") {
     ladeAufnahme(url)
       .then((buf) => {
         if (meine !== runde) return;
-        const ctx = audioKontext();
         const q = ctx.createBufferSource();
         q.buffer = buf;
         q.connect(ctx.destination);
@@ -83,6 +84,13 @@ function naechstes() {
         };
         quelle = q;
         q.start();
+        // Sicherheitsnetz: falls "ended" nie kommt (iOS), trotzdem weitermachen
+        setTimeout(() => {
+          if (meine === runde && quelle === q) {
+            quelle = null;
+            naechstes();
+          }
+        }, buf.duration * 1000 + 1500);
       })
       .catch(() => {
         if (meine === runde) geraeteStimme(eintrag, meine);

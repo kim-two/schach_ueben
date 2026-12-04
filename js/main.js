@@ -2,7 +2,7 @@
 //
 // WICHTIG: Bei jeder Veröffentlichung VERSION erhöhen (und CACHE_VERSION in sw.js),
 // sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
-export const VERSION = "0.2.2";
+export const VERSION = "0.2.3";
 
 import { STATIONEN, KOMMENDE, GESCHICHTE } from "./stationen.js";
 import * as speicher from "./speicher.js";
@@ -292,6 +292,9 @@ function einstellungen() {
     }
   });
 }
+
+// Jedes Antippen weckt den Ton wieder auf (iOS hält ihn z. B. nach dem Wechsel in eine andere App an)
+document.addEventListener("pointerdown", klangEntsperren, { capture: true, passive: true });
 
 // ---------- Offline-Modus ----------
 if ("serviceWorker" in navigator) {

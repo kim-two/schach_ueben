@@ -25,8 +25,12 @@ export function setzeToene(wert) {
 /** Muss in einem Tipp-Ereignis aufgerufen werden (iOS). */
 export function klangEntsperren() {
   try {
+    // iOS: Ton auch bei eingeschaltetem Stummschalter abspielen (wie bei Videos)
+    if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback";
+  } catch {}
+  try {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === "suspended") ctx.resume();
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
   } catch {
     ctx = null;
   }
