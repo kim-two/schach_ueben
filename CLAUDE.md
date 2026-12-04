@@ -7,7 +7,8 @@ Das Konzept (Geschichte, Wölfe, Lernweg) steht im claude.ai-Projekt „Schach-L
 - Direkt auf `main` committen und pushen. GitHub Pages veröffentlicht automatisch: https://kim-two.github.io/schach_ueben/
 - **Bei jeder Veröffentlichung die Version erhöhen**: `VERSION` in `js/main.js` und `CACHE_VERSION` in `sw.js` (gleiche Nummer). Sonst bekommen Geräte das Update nicht.
 - Neue Dateien in `DATEIEN` in `sw.js` eintragen, sonst fehlen sie offline.
-- Vor jedem Push: `node tests/pruefe-aufgaben.js` (prüft, dass alle Aufgaben lösbar und gültig sind).
+- Vor jedem Push: `node tests/pruefe-aufgaben.js` (alle Aufgaben lösbar und gültig) und `node tests/pruefe-aufnahmen.js` (Aufnahmen passen zu den Texten).
+- **Wird ein Text in `stationen.js` geändert, passt seine Aufnahme nicht mehr** – dann neu vertonen lassen oder Eintrag in `aufnahmen.js` entfernen.
 - Kein Build-Schritt, keine Abhängigkeiten: reines HTML/CSS/JavaScript (ES-Module).
 
 ## Regeln für Inhalte

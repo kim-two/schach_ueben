@@ -4,7 +4,7 @@
 // WICHTIG: Bei jeder Veröffentlichung CACHE_VERSION erhöhen (und VERSION in js/main.js),
 // sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
 // Neue Dateien unten in DATEIEN eintragen.
-const CACHE_VERSION = "0.2.3";
+const CACHE_VERSION = "0.3.0";
 const CACHE_NAME = `schach-${CACHE_VERSION}`;
 
 const DATEIEN = [
@@ -20,7 +20,32 @@ const DATEIEN = [
   "js/klang.js",
   "js/speicher.js",
   "js/aufnahmen.js",
-  "audio/ole-schachbrett.mp3",
+  "audio/ole-01.mp3",
+  "audio/ole-02.mp3",
+  "audio/ole-03.mp3",
+  "audio/ole-04.mp3",
+  "audio/ole-05.mp3",
+  "audio/ole-06.mp3",
+  "audio/ole-07.mp3",
+  "audio/ole-08.mp3",
+  "audio/ole-09.mp3",
+  "audio/ole-10.mp3",
+  "audio/ole-11.mp3",
+  "audio/ole-12.mp3",
+  "audio/ole-13.mp3",
+  "audio/ole-14.mp3",
+  "audio/ole-15.mp3",
+  "audio/ole-16.mp3",
+  "audio/ole-17.mp3",
+  "audio/ole-18.mp3",
+  "audio/ole-19.mp3",
+  "audio/ole-20.mp3",
+  "audio/ole-21.mp3",
+  "audio/ole-22.mp3",
+  "audio/ole-23.mp3",
+  "audio/ole-24.mp3",
+  "audio/ole-25.mp3",
+  "audio/ole-26.mp3",
   "audio/flitz-sterne.mp3",
   "audio/schnueffel-start.mp3",
   "manifest.webmanifest",
