@@ -4,6 +4,7 @@ import { STATIONEN } from "../js/stationen.js";
 import { besteZugzahl, hindernisse, istDunkel, aufBahn } from "../js/regeln.js";
 import {
   taktikStart, zielwert, zuege, ziehe, zugErfuellt, erreicht, wolfsAntwort, loesungen, zugText, imSchach, koenigFeld,
+  bewerte, material,
 } from "../js/schach.js";
 
 const slug = (t) => t.toLowerCase().replace(/[^a-zäöüß0-9]+/g, "-");
@@ -25,6 +26,9 @@ function pruefeFolge(a) {
     for (const z of moeglich) {
       let p2 = ziehe(pos, z);
       const t = zugText(z);
+      // Ein als richtig markierter Zug darf nichts einstellen (auch kein Grundreihenmatt zulassen)
+      const verlust = bewerte(p2, 3) - material(pos.brett);
+      if (verlust < 0) fehler.push(`nach ${[...pfad, t].join(" ")}: richtiger Zug verliert Material (${verlust})`);
       if (k < schritte.length - 1) {
         const wunsch = st.antwort?.[t] ?? st.antwort?.["*"];
         if (!wunsch) { fehler.push(`nach ${[...pfad, t].join(" ")}: keine Wolfsantwort`); continue; }
