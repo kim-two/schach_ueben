@@ -12,7 +12,7 @@ Das Konzept (Geschichte, Wölfe, Lernweg) steht im claude.ai-Projekt „Schach-L
 - Kein Build-Schritt, keine Abhängigkeiten: reines HTML/CSS/JavaScript (ES-Module).
 
 ## Aufgaben
-- Kapitel: Schachbrett, Turm, Läufer, König, Dame, Springer, Bauer, Schach und Matt, Eröffnung, Mittendrin (Mittelspiel nach Ideen aus Nimzowitschs „Mein System“) (je Kapitel erst Grundzüge, dann Taktik, am Ende ein Wolf). Geplant: Sonderregeln, Abschlusspartie gegen Ober-Wolf Grimmzahn.
+- Kapitel: Schachbrett, Turm, Läufer, König, Dame, Springer, Bauer, Schach und Matt, Eröffnung, Mittendrin (Mittelspiel nach Ideen aus Nimzowitschs „Mein System“), Endspiel (mehrere gleich schwere Übungen je Mattbild zum Wiederholen; Stellungen per Suchskript gefunden, `mattUebung()` in stationen.js) (je Kapitel erst Grundzüge, dann Taktik, am Ende ein Wolf). Geplant: Sonderregeln, Abschlusspartie gegen Ober-Wolf Grimmzahn.
 - Eröffnungsaufgaben: `vorher: ["e2e4", …]` baut die Stellung aus einer Zugfolge (mit Rochaderechten); `ziel: { art: "folge", schritte: [...] }` prüft Züge gegen Listen guter Züge, der Wolf antwortet mit festen Zügen. Die Engine kennt die Rochade, aber kein en passant.
 - Wolf-Finale als Wettrennen: Wolf mit `sammelt: true` frisst Sterne auf seinem Weg; neue Rennen mit einem Suchskript entwerfen (gierig spielen soll verlieren, wenige Startzüge sollen gewinnen).
 - Fortschritt wird pro Aufgabe unter `station:titel` gespeichert → **Titel einer Aufgabe nicht ändern** (sonst gehen Sterne verloren); innerhalb einer Station müssen Titel eindeutig sein.

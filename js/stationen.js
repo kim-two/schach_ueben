@@ -51,6 +51,17 @@ function freibauern(weiss, schwarz) {
     return !schwarzeBauern.some(([bx, by]) => Math.abs(bx - x) <= 1 && by > y);
   });
 }
+/** Kurzform für Matt-Aufgaben im Endspiel (zum Üben derselben Muster) */
+function mattUebung(titel, weiss, schwarz, zuege, texte, hinweis, mehr = {}) {
+  return {
+    art: "taktik", titel, stellung: { weiss, schwarz }, ziel: { art: "matt" }, zuege,
+    auftrag: zuege > 1 ? `Ziel: Schachmatt in ${zuege} Zügen!` : "Ziel: Schachmatt in 1 Zug!",
+    texte, hinweis, ...mehr,
+  };
+}
+const ole = (text) => ({ wer: "eule", text });
+const flitz = (text) => ({ wer: "eichhoernchen", text });
+
 /** Felder, auf die der Wolfskönig fliehen kann */
 function fluchtfelder(weiss, schwarz) {
   const pos = stellung(weiss, schwarz, "s");
@@ -1431,6 +1442,150 @@ export const STATIONEN = [
         hinweis: "Denk an den Plan: offene Linie, siebte Reihe, Bauern einsammeln.",
         lob: { wer: "eule", text: "Ein Plan in drei Schritten, genau wie ein Meister! Offene Linie, siebte Reihe, Bauer gewonnen." },
       },
+    ],
+  },
+
+  {
+    id: "endspiel",
+    name: "Das Endspiel",
+    icon: "turm",
+    wolf: "Frostpfote",
+    abschluss: [
+      { wer: "wolf", name: "Frostpfote", text: "Brrr. Du hast einfach gewartet, und ich musste in die Falle laufen. Eiskalt gespielt!" },
+      { wer: "eule", text: "Wunderbar! Wer die Mattbilder so oft geübt hat, findet sie in jeder Partie. Jetzt bist du bereit für den Ober-Wolf!" },
+    ],
+    aufgaben: [
+      // --- Matt mit der Dame (Matt in 1) ---
+      mattUebung("Damenmatt 1", "Kf6 Db2", "Kf8", 1, [
+        ole("Im Endspiel sind nur noch wenige Figuren übrig. Jetzt üben wir die wichtigsten Mattbilder, immer wieder, bis du sie im Schlaf kannst."),
+        ole("Zuerst die Dame: Sie gibt Schach, und dein König bewacht die Felder, auf die der Wolfskönig fliehen will."),
+        flitz("Setz den Wolfskönig mit der Dame matt!"),
+      ], "Der Wolfskönig kann noch fliehen. Wo bewacht dein König die Fluchtfelder?"),
+      mattUebung("Damenmatt 2", "Kf3 De2", "Kh1", 1, [
+        flitz("Noch ein Damenmatt! Diesmal sitzt der Wolfskönig in der Ecke."),
+      ], "Tipp: Die Dame darf ganz nah an den Wolfskönig, wenn dein König sie beschützt."),
+      mattUebung("Damenmatt 3", "Kc1 Df6", "Ka2", 1, [
+        flitz("Und noch eins, in der anderen Ecke!"),
+      ], "Tipp: Stell die Dame direkt neben den Wolfskönig, dorthin, wo dein König sie beschützt."),
+      mattUebung("Damenmatt 4", "Kf5 Dd7", "Kh5", 1, [
+        flitz("Jetzt steht der Wolfskönig am Rand. Findest du das Matt?"),
+      ], "Der Wolfskönig kann noch fliehen. Greif ihn so an, dass dein König die letzten Felder bewacht."),
+
+      // --- Matt mit dem Turm (Matt in 1) ---
+      mattUebung("Turmmatt 1", "Kd3 Th2", "Kd1", 1, [
+        ole("Jetzt der Turm. Das Turmmatt klappt nur am Rand: Die Könige stehen sich gegenüber, und der Turm gibt am Rand Schach."),
+        flitz("Setz den Wolfskönig mit dem Turm matt!"),
+      ], "Der Wolfskönig kann noch fliehen. Gib Schach auf seiner Randreihe!"),
+      mattUebung("Turmmatt 2", "Kc7 Th6", "Ka8", 1, [
+        flitz("Noch ein Turmmatt, diesmal in der Ecke!"),
+      ], "Tipp: Der Turm muss den Wolfskönig auf seiner Linie oder Reihe am Rand angreifen."),
+      mattUebung("Turmmatt 3", "Kf6 Td1", "Kh6", 1, [
+        flitz("Und am rechten Rand. Wo gibt der Turm Matt?"),
+      ], "Tipp: Dein König steht dem Wolfskönig fast gegenüber. Jetzt Schach am Rand!"),
+      mattUebung("Turmmatt 4", "Kg3 Td5", "Kg1", 1, [
+        flitz("Ein letztes Turmmatt in 1. Du schaffst das!"),
+      ], "Tipp: Die Könige stehen sich gegenüber. Gib Schach auf der untersten Reihe!"),
+
+      // --- Vorsicht, Patt! ---
+      mattUebung("Kein Patt 1", "Ka6 Da2", "Ka8", 1, [
+        ole("Erinnerst du dich? Wenn der Wolfskönig nicht ziehen kann, aber auch nicht im Schach steht, ist es Patt. Dann ist das Spiel nur unentschieden!"),
+        flitz("Hier lauern viele Patt-Fallen. Setz matt, und zwar mit Schach!"),
+      ], "Du musst Schach geben, sonst ist es Patt oder er entwischt."),
+      mattUebung("Kein Patt 2", "Kh3 Dd8", "Kh1", 1, [
+        flitz("Noch eine Patt-Falle! Gib Schach und lass ihm kein Feld."),
+      ], "Gib Schach! Und schau, dass der Wolfskönig kein freies Feld mehr hat."),
+      mattUebung("Kein Patt 3", "Kf8 Db6", "Kh8", 1, [
+        flitz("Die letzte Patt-Falle. Pass gut auf!"),
+      ], "Gib Schach! Und schau, dass der Wolfskönig kein freies Feld mehr hat."),
+
+      // --- Lauf, Bauer, lauf! ---
+      {
+        art: "taktik", titel: "Lauf, Bauer, lauf! 1",
+        stellung: { weiss: "Kg5 Bc6", schwarz: "Kb5" },
+        ziel: { art: "gewinn", mindestens: 8 }, zuege: 2,
+        auftrag: "Ziel: Mach aus dem Bauern eine Dame!",
+        texte: [
+          ole("Im Endspiel kann ein Bauer zur Dame werden. Dann zählt jeder Zug: Ist der Bauer schneller, oder holt ihn der Wolfskönig ein?"),
+          flitz("Bring deinen Bauern nach hinten, bevor der Wolfskönig ihn erwischt!"),
+        ],
+        hinweis: "Jeder Zug zählt! Lauf sofort mit dem Bauern los.",
+        danach: flitz("Weiter, ganz nach hinten!"),
+        lob: ole("Eine neue Dame! Wenn der Bauer schneller ist als der Wolfskönig, lauf sofort los."),
+      },
+      {
+        art: "taktik", titel: "Lauf, Bauer, lauf! 2",
+        stellung: { weiss: "Kc8 Bh6", schwarz: "Ke7" },
+        ziel: { art: "gewinn", mindestens: 8 }, zuege: 2,
+        auftrag: "Ziel: Mach aus dem Bauern eine Dame!",
+        texte: [flitz("Wieder ein Wettlauf! Ist dein Bauer schneller als der Wolfskönig?")],
+        hinweis: "Jeder Zug zählt! Lauf sofort mit dem Bauern los.",
+        danach: flitz("Weiter, ganz nach hinten!"),
+      },
+      {
+        art: "taktik", titel: "Lauf, Bauer, lauf! 3",
+        stellung: { weiss: "Kg6 Bd6", schwarz: "Kc5" },
+        ziel: { art: "gewinn", mindestens: 8 }, zuege: 2,
+        auftrag: "Ziel: Mach aus dem Bauern eine Dame!",
+        texte: [flitz("Der Wolfskönig ist ganz nah! Schnell, lauf los!")],
+        hinweis: "Jeder Zug zählt! Lauf sofort mit dem Bauern los.",
+        danach: flitz("Weiter, ganz nach hinten!"),
+      },
+
+      // --- Matt durch Umwandlung ---
+      mattUebung("Matt durch Umwandlung 1", "Ka6 Bd7", "Ka8", 1, [
+        ole("Manchmal setzt die neue Dame sofort matt! Dann verwandelt sich der Bauer, und es ist gleich Schachmatt."),
+        flitz("Verwandle deinen Bauern und setz matt!"),
+      ], "Lauf mit dem Bauern bis ganz nach hinten. Die neue Dame gibt Matt."),
+      mattUebung("Matt durch Umwandlung 2", "Ke6 Bg7", "Ke8", 1, [
+        flitz("Nochmal: Welcher Zug wird zum Matt?"),
+      ], "Lauf mit dem Bauern bis ganz nach hinten. Die neue Dame gibt Matt."),
+      mattUebung("Matt durch Umwandlung 3", "Kf5 Be7 Ta7", "Kg8", 1, [
+        flitz("Diesmal hilft dein Turm mit. Findest du das Matt?"),
+      ], "Dein Turm sperrt schon eine Reihe ab. Jetzt verwandle den Bauern mit Schach!"),
+
+      // --- Matt in 2: Turmwalze ---
+      mattUebung("Turmwalze 1", "Kc8 Ta2 Td2", "Kf8", 2, [
+        ole("Jetzt Matt in 2 Zügen. Erinnerst du dich an die Turmwalze? Ein Turm sperrt eine Reihe, der andere gibt Schach."),
+        flitz("Walz den Wolfskönig an den Rand!"),
+      ], "Sperr zuerst mit einem Turm die Reihe vor dem Wolfskönig ab.", { danach: flitz("Jetzt der Deckel drauf!") }),
+      mattUebung("Turmwalze 2", "Kf4 Tb1 Tc6", "Kf7", 2, [
+        flitz("Noch eine Turmwalze! Zwei Züge hast du."),
+      ], "Sperr zuerst mit einem Turm die Reihe vor dem Wolfskönig ab.", { danach: flitz("Jetzt der Deckel drauf!") }),
+      mattUebung("Turmwalze 3", "Ka2 Tc2 Tf4", "Ka5", 2, [
+        flitz("Diesmal am linken Rand. Wie geht die Walze hier?"),
+      ], "Sperr zuerst mit einem Turm die Linie neben dem Wolfskönig ab.", { danach: flitz("Jetzt der Deckel drauf!") }),
+
+      // --- Matt in 2: Treppenmatt mit Dame und Turm ---
+      mattUebung("Treppenmatt 1", "Kc8 Ta2 Dd2", "Kf8", 2, [
+        ole("Mit Dame und Turm geht die Walze genauso: Einer sperrt ab, der andere setzt matt."),
+        flitz("Setz den Wolfskönig in zwei Zügen matt!"),
+      ], "Sperr zuerst eine Reihe ab, damit der Wolfskönig nicht nach vorn kann.", { danach: flitz("Jetzt der Deckel drauf!") }),
+      mattUebung("Treppenmatt 2", "Kg1 Td4 Dg6", "Kb7", 2, [
+        flitz("Noch ein Treppenmatt!"),
+      ], "Sperr zuerst eine Reihe ab, damit der Wolfskönig nicht nach vorn kann.", { danach: flitz("Jetzt der Deckel drauf!") }),
+
+      // --- Matt in 2: Der König hilft ---
+      mattUebung("Der König hilft 1", "Ka4 Da8", "Ka1", 2, [
+        ole("Ganz wichtig im Endspiel: Dein König muss mithelfen! Manchmal ist der beste erste Zug ein Königszug."),
+        flitz("Bring deinen König näher, dann setzt die Dame matt!"),
+      ], "Die Dame allein schafft es nicht. Hol zuerst deinen König näher heran!", { danach: flitz("Jetzt ist dein König nah genug. Matt!") }),
+      mattUebung("Der König hilft 2", "Ke4 Dg5", "Kh1", 2, [
+        flitz("Wieder darf zuerst dein König ran. Wohin?"),
+      ], "Die Dame allein schafft es nicht. Hol zuerst deinen König näher heran!", { danach: flitz("Jetzt ist dein König nah genug. Matt!") }),
+      mattUebung("Der König hilft 3", "Kh5 Ta5", "Kh8", 2, [
+        flitz("Diesmal mit dem Turm. Erst der König, dann der Turm!"),
+      ], "Stell deinen König dem Wolfskönig gegenüber, dann gibt der Turm Matt.", { danach: flitz("Die Könige stehen sich gegenüber. Jetzt Matt mit dem Turm!") }),
+
+      // --- Frostpfote ---
+      mattUebung("Frostpfote", "Ke6 Ta2", "Kf8", 2, [
+        { wer: "wolf", name: "Frostpfote", text: "Brrr, ich bin Frostpfote. Hier im Winterwald setzt mich keiner matt. Mein König hat genug Platz!" },
+        ole("Eine knifflige Aufgabe: Manchmal muss man nicht angreifen, sondern abwarten. Sperr dem Wolfskönig erst ein Fluchtfeld ab."),
+        flitz("Matt in 2 Zügen! Denk gut nach."),
+      ], "Schach geben hilft hier noch nicht. Sperr zuerst mit dem Turm eine Linie ab, sodass der Wolfskönig nur noch zu deinem König hin kann.", {
+        namen: { f8: "Frostpfote" },
+        danach: { wer: "wolf", name: "Frostpfote", text: "Oh. Ich kann nur noch hierhin." },
+        lob: ole("Eiskalt gewartet! Der Wolfskönig musste vor deinen König laufen, und dann war es Matt."),
+      }),
     ],
   },
 ];
