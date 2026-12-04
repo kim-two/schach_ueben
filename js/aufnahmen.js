@@ -72,6 +72,19 @@ export const AUFNAHMEN = {
   "Da kann der Turm nicht hin. Er fährt nur geradeaus. Schau auf die grünen Felder!": "audio/flitz-36.mp3",
   "Da kann der Läufer nicht hin. Er fährt nur schräg. Schau auf die grünen Felder!": "audio/flitz-37.mp3",
 
+  // Flitz im Ergebnis-Fenster (ElevenLabs, Teil 2)
+  "Super!": "audio/flitz-38.mp3",
+  "Spitze!": "audio/flitz-39.mp3",
+  "Klasse!": "audio/flitz-40.mp3",
+  "Wunderbar!": "audio/flitz-41.mp3",
+  "Toll gemacht!": "audio/flitz-42.mp3",
+  "Gut gemacht!": "audio/flitz-43.mp3",
+  "Geschafft!": "audio/flitz-44.mp3",
+  "Mit so wenigen Zügen wie möglich!": "audio/flitz-45.mp3",
+  "Alles richtig!": "audio/flitz-46.mp3",
+  "Schaffst du es auch ohne Fehler?": "audio/flitz-47.mp3",
+  "Schaffst du es auch mit weniger Zügen?": "audio/flitz-48.mp3",
+
   // Schnüffel (eigene Aufnahme, verfremdet)
   "Schnupper, schnupper. Ich bin Schnüffel! Ich hab immer Hunger. Und mich fängt keiner!": "audio/schnueffel-start.mp3",
 };
