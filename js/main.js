@@ -2,7 +2,7 @@
 //
 // WICHTIG: Bei jeder Veröffentlichung VERSION erhöhen (und CACHE_VERSION in sw.js),
 // sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
-export const VERSION = "0.3.0";
+export const VERSION = "0.3.1";
 
 import { STATIONEN, KOMMENDE, GESCHICHTE } from "./stationen.js";
 import * as speicher from "./speicher.js";
@@ -229,7 +229,10 @@ function ergebnis(si, ai, sterne, info) {
       <button class="knopf" data-aktion="weiter">Weiter ▶</button>
     </div>`, "ergebnis");
   klang(sterne === 3 ? "sieg" : "gut");
-  sprich(`${lob} ${detail}`, "eichhoernchen");
+  // Vorgelesen werden nur feste Sätze (ohne Zahlen), damit es dafür Aufnahmen geben kann
+  const gesprochen = sterne < 3 && info.optimal ? "Schaffst du es auch mit weniger Zügen?" : detail;
+  sprich(lob, "eichhoernchen");
+  sprich(gesprochen, "eichhoernchen", true);
   if (a.lob) sprich(a.lob.text, a.lob.wer, true);
 
   o.addEventListener("click", (e) => {
