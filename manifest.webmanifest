@@ -1,0 +1,17 @@
+{
+  "name": "Schach üben",
+  "short_name": "Schach üben",
+  "description": "Schach lernen mit Ole der Eule und Flitz dem Eichhörnchen.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e9f4dc",
+  "theme_color": "#2f5d3a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

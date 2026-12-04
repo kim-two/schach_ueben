@@ -1,0 +1,63 @@
+// Service Worker: speichert alle Dateien des Spiels auf dem Gerät,
+// damit es auch ohne Internet läuft.
+//
+// WICHTIG: Bei jeder Veröffentlichung CACHE_VERSION erhöhen (und VERSION in js/main.js),
+// sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
+// Neue Dateien unten in DATEIEN eintragen.
+const CACHE_VERSION = "0.1.0";
+const CACHE_NAME = `schach-${CACHE_VERSION}`;
+
+const DATEIEN = [
+  "./",
+  "index.html",
+  "css/style.css",
+  "js/main.js",
+  "js/spiel.js",
+  "js/regeln.js",
+  "js/stationen.js",
+  "js/figuren.js",
+  "js/sprache.js",
+  "js/klang.js",
+  "js/speicher.js",
+  "manifest.webmanifest",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+  "icons/apple-touch-icon.png",
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    // cache: "reload" holt die Dateien garantiert frisch vom Server
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(DATEIEN.map((datei) => new Request(datei, { cache: "reload" })))
+    )
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  // Alte Versionen aufräumen
+  event.waitUntil(
+    caches.keys().then((namen) =>
+      Promise.all(namen.filter((n) => n.startsWith("schach-") && n !== CACHE_NAME).map((n) => caches.delete(n)))
+    )
+  );
+  self.clients.claim();
+});
+
+// Netz zuerst (damit Updates sofort ankommen), ohne Internet aus dem Speicher.
+self.addEventListener("fetch", (event) => {
+  const anfrage = event.request;
+  if (anfrage.method !== "GET" || new URL(anfrage.url).origin !== self.location.origin) return;
+  event.respondWith(
+    fetch(anfrage.url, { cache: "no-cache", credentials: "same-origin" })
+      .then((antwort) => {
+        if (antwort.ok) {
+          const kopie = antwort.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(anfrage, kopie));
+        }
+        return antwort;
+      })
+      .catch(() => caches.match(anfrage, { ignoreSearch: true }))
+  );
+});
