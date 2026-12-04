@@ -79,9 +79,11 @@ for (const s of STATIONEN) {
       if ([...(a.sterne || []), ...(a.baeume || []), ...(a.steine || []), a.figur.feld].includes(f)) melde(s, i, a, `Rundweg über belegtes Feld ${f}`);
     const doppelt = belegt.filter((f, k) => belegt.indexOf(f) !== k);
     if (doppelt.length) melde(s, i, a, `doppelt belegt: ${doppelt}`);
-    for (const w of a.woelfe || []) if (w.weg) for (let k = 1; k < w.weg.length; k++)
-      if (!aufBahn("dame", w.weg[k - 1], w.weg[k]) || Math.max(...[0,1].map(j => Math.abs(w.weg[k].charCodeAt(j) - w.weg[k-1].charCodeAt(j)))) !== 1)
-        melde(s, i, a, `Wolfsweg springt: ${w.weg[k - 1]}→${w.weg[k]}`);
+    for (const w of a.woelfe || []) if (w.weg) for (let k = 1; k < w.weg.length; k++) {
+      const d = [0, 1].map((j) => Math.abs(w.weg[k].charCodeAt(j) - w.weg[k - 1].charCodeAt(j)));
+      const ok = w.figur === "S" ? d[0] * d[1] === 2 : Math.max(...d) === 1;
+      if (!ok) melde(s, i, a, `Wolfsweg springt: ${w.weg[k - 1]}→${w.weg[k]}`);
+    }
 
     const optimal = besteZugzahl(a);
     if (optimal == null) melde(s, i, a, "NICHT LÖSBAR");

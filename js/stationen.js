@@ -29,6 +29,28 @@ function schlagbar(weiss, schwarz, von) {
   const { brett } = stellung(weiss, schwarz);
   return angriffeVon(brett, von, brett[von]).filter((f) => brett[f]?.[0] === "s");
 }
+/** Wolfsfiguren, die irgendeine weiße Figur schlagen könnte (für mehrere Bauern) */
+function schlagbarAlle(weiss, schwarz) {
+  const { brett } = stellung(weiss, schwarz);
+  const s = new Set();
+  for (const [f, st] of Object.entries(brett))
+    if (st[0] === "w") angriffeVon(brett, f, st).forEach((g) => brett[g]?.[0] === "s" && s.add(g));
+  return [...s];
+}
+/** Felder, auf die ein Springer von `von` springen kann */
+function springerFelder(von) {
+  const { brett } = stellung("S" + von, "");
+  return angriffeVon(brett, von, "wS");
+}
+/** Weiße Freibauern: kein schwarzer Bauer davor, weder auf der eigenen noch auf den Nachbarlinien */
+function freibauern(weiss, schwarz) {
+  const { brett } = stellung(weiss, schwarz);
+  const schwarzeBauern = Object.entries(brett).filter(([, st]) => st === "sB").map(([f]) => xy(f));
+  return Object.entries(brett).filter(([, st]) => st === "wB").map(([f]) => f).filter((f) => {
+    const [x, y] = xy(f);
+    return !schwarzeBauern.some(([bx, by]) => Math.abs(bx - x) <= 1 && by > y);
+  });
+}
 /** Wolfsfiguren, die dem weißen König Schach geben */
 function schachGeber(weiss, schwarz) {
   const { brett } = stellung(weiss, schwarz);
@@ -726,12 +748,261 @@ export const STATIONEN = [
       },
     ],
   },
+
+  {
+    id: "springer",
+    name: "Der Springer",
+    icon: "springer",
+    wolf: "Zickzack",
+    abschluss: [
+      { wer: "wolf", name: "Zickzack", text: "Hui, hui! Du hüpfst ja fast so gut wie ich!" },
+      { wer: "eule", text: "Toll! Jetzt kennst du den Springer. Als Letztes fehlt noch die kleinste Figur: der Bauer. Dort wartet der sture Trampel." },
+    ],
+    aufgaben: [
+      {
+        art: "sammeln",
+        titel: "Der Springer",
+        figur: { typ: "springer", feld: "b1" },
+        sterne: ["c3", "d5"],
+        texte: [
+          { wer: "eule", text: "Das ist der Springer. Er zieht ganz anders als alle anderen: immer zwei Felder geradeaus und dann eins zur Seite. Wie ein L!" },
+          { wer: "eichhoernchen", text: "Die grünen Felder zeigen dir, wohin er springen kann. Hol beide Sterne!" },
+        ],
+      },
+      {
+        art: "sammeln",
+        titel: "Der Springer springt",
+        figur: { typ: "springer", feld: "d4" },
+        baeume: ["c3", "c4", "c5", "d3", "d5", "e3", "e4", "e5"],
+        sterne: ["f5", "h6"],
+        texte: [
+          { wer: "eule", text: "Der Springer hat eine Superkraft: Er ist die einzige Figur, die über andere springen kann!" },
+          { wer: "eichhoernchen", text: "Lauter Bäume um ihn herum. Das macht ihm gar nichts! Hol die Sterne!" },
+        ],
+      },
+      {
+        art: "antippen",
+        titel: "Wohin springt der Springer?",
+        figur: { typ: "springer", feld: "e4" },
+        ziele: springerFelder("e4"),
+        texte: [
+          { wer: "eule", text: "Ein Springer in der Mitte kann auf acht verschiedene Felder springen." },
+          { wer: "eichhoernchen", text: "Tippe alle Felder an, auf die dieser Springer springen kann!" },
+        ],
+        hinweis: "Dorthin kommt der Springer nicht. Immer zwei Felder geradeaus und eins zur Seite!",
+        lob: { wer: "eule", text: "Hast du gemerkt? Steht der Springer auf einem hellen Feld, landet er immer auf einem dunklen. Und umgekehrt!" },
+      },
+      {
+        art: "sammeln",
+        titel: "Hüpfpuzzle",
+        figur: { typ: "springer", feld: "a1" },
+        baeume: ["b4", "e3", "d6"],
+        sterne: ["c2", "e1", "f5", "g7"],
+        texte: [
+          { wer: "eichhoernchen", text: "Vier Sterne! Ein Springer braucht oft ein paar Sprünge. Plan gut!" },
+        ],
+      },
+      {
+        art: "antippen",
+        titel: "Welche Wölfe kannst du schlagen?",
+        stellung: { weiss: "Se4", schwarz: "Td6 Lf6 Tc3 Le6 Te5 Lg5 Tb4" },
+        ziele: schlagbar("Se4", "Td6 Lf6 Tc3 Le6 Te5 Lg5 Tb4", "e4"),
+        texte: [
+          { wer: "eule", text: "Der Springer schlägt einen Wolf, wenn er genau auf dessen Feld springt. Und weil er springt, kann ihn niemand aufhalten." },
+          { wer: "eichhoernchen", text: "Tippe alle Wölfe an, die dein Springer schlagen kann!" },
+        ],
+        hinweis: "Dorthin kann dein Springer nicht springen.",
+      },
+      {
+        art: "taktik",
+        titel: "Hängende Figuren",
+        stellung: { weiss: "Se4", schwarz: "Td6 Tb6 Lf6 Th6 Tg3" },
+        ziel: { art: "gewinn", mindestens: 5 },
+        zuege: 1,
+        auftrag: "Ziel: Schlag einen Wolf, ohne deinen Springer zu verlieren!",
+        texte: [
+          { wer: "eule", text: "Dein Springer greift vier Wölfe an. Aber nur einer wird von niemandem beschützt." },
+          { wer: "eichhoernchen", text: "Finde den hängenden Wolf!" },
+        ],
+        hinweis: "Dieser Wolf war beschützt. Such einen Wolf, den kein anderer Wolf bewacht.",
+        lob: { wer: "eule", text: "Genau! Und das Beste: Türme und Läufer können einen Springer nie zurück angreifen, wenn er sie angreift." },
+      },
+      {
+        art: "taktik",
+        titel: "Die Springergabel",
+        stellung: { weiss: "Kg1 Sb5", schwarz: "Ke8 Da8" },
+        ziel: { art: "gewinn", mindestens: 9 },
+        zuege: 2,
+        auftrag: "Ziel: Greif König und Dame auf einmal an!",
+        texte: [
+          { wer: "eule", text: "Der Springer ist der Meister der Gabel! Er kann Figuren angreifen, ohne dass sie zurück angreifen können." },
+          { wer: "eichhoernchen", text: "Spring so, dass du dem Wolfskönig Schach gibst und gleichzeitig die Wolfsdame angreifst!" },
+        ],
+        hinweis: "Das war keine Gabel. Such ein Feld, von dem aus der Springer König und Dame angreift.",
+        danach: { wer: "eichhoernchen", text: "Der Wolfskönig musste fliehen. Jetzt schnapp dir die Dame!" },
+        lob: { wer: "eule", text: "Springergabel! Ein kleiner Springer hat die mächtige Dame gewonnen." },
+      },
+      {
+        art: "taktik",
+        titel: "Ersticktes Matt",
+        stellung: { weiss: "Kg1 Sg5", schwarz: "Kh8 Tg8 Lg7 Th7" },
+        ziel: { art: "matt" },
+        zuege: 1,
+        texte: [
+          { wer: "eule", text: "Schau mal: Der Wolfskönig ist ganz von seinen eigenen Wölfen eingeklemmt. Er kann sich nicht rühren!" },
+          { wer: "eichhoernchen", text: "Gib ihm mit dem Springer Schach. Das ist gleich Schachmatt!" },
+        ],
+        hinweis: "Von dort gibt der Springer kein Schach. Welches Feld greift den Wolfskönig an?",
+        lob: { wer: "eule", text: "Ersticktes Matt! Der Wolfskönig hatte vor lauter eigenen Wölfen keinen Platz mehr." },
+      },
+      {
+        art: "sammeln",
+        titel: "Zickzack",
+        figur: { typ: "springer", feld: "b1" },
+        sterne: ["d5", "c7", "d1"],
+        woelfe: [
+          {
+            name: "Zickzack",
+            figur: "S",
+            sammelt: true,
+            weg: ["h8", "g6", "f4", "d5", "f6", "e8", "c7", "a6", "c5"],
+            frisst: "Hui! Ein Stern! Hopp, hopp, weiter geht's!",
+          },
+        ],
+        texte: [
+          { wer: "wolf", name: "Zickzack", text: "Hui! Hopp! Ich bin Zickzack! Ich hüpfe kreuz und quer und fresse alle Sterne!" },
+          { wer: "eule", text: "Zickzack ist ein Wolfsspringer. Nach jedem deiner Züge springt er weiter. Die Pfoten zeigen seinen Weg." },
+          { wer: "eichhoernchen", text: "Hol alle Sterne vor ihm! Aber überleg gut, welcher Stern zuerst dran ist." },
+        ],
+        hinweis: "Zickzack war schneller. Tipp: Der Stern neben dir läuft nicht weg. Hol zuerst die Sterne auf Zickzacks Weg!",
+      },
+    ],
+  },
+
+  {
+    id: "bauer",
+    name: "Der Bauer",
+    icon: "bauer",
+    wolf: "Trampel",
+    abschluss: [
+      { wer: "wolf", name: "Trampel", text: "Menno! Ich wollte doch eine Wolfsdame werden!" },
+      { wer: "eule", text: "Fantastisch! Jetzt kennst du alle sechs Schachfiguren. Bald geht unser Abenteuer weiter, und dann befreien wir Hoppel!" },
+    ],
+    aufgaben: [
+      {
+        art: "sammeln",
+        titel: "Der Bauer",
+        figur: { typ: "bauer", feld: "e2" },
+        sterne: ["e4", "e6"],
+        texte: [
+          { wer: "eule", text: "Das ist der Bauer, die kleinste Figur. Er geht immer nur geradeaus nach vorn, ein Feld. Zurück geht er nie!" },
+          { wer: "eule", text: "Aber beim allerersten Zug darf er auch zwei Felder auf einmal gehen." },
+          { wer: "eichhoernchen", text: "Hol beide Sterne mit so wenigen Zügen wie möglich!" },
+        ],
+      },
+      {
+        art: "sammeln",
+        titel: "Schräg schlagen",
+        figur: { typ: "bauer", feld: "d2" },
+        baeume: ["d3", "e5"],
+        woelfe: [{ feld: "e3" }, { feld: "f5" }],
+        sterne: ["f7"],
+        texte: [
+          { wer: "eule", text: "Der Bauer zieht geradeaus, aber er schlägt schräg! Immer ein Feld schräg nach vorn." },
+          { wer: "eule", text: "Und geradeaus kann er nicht schlagen. Steht dort etwas, ist er blockiert." },
+          { wer: "eichhoernchen", text: "Fang beide Wölfe und hol den Stern!" },
+        ],
+      },
+      {
+        art: "antippen",
+        titel: "Welche Wölfe kannst du schlagen?",
+        stellung: { weiss: "Bc4 Bf4", schwarz: "Bb5 Td5 Lc5 Sg5 Lf5 De3 Te5" },
+        ziele: schlagbarAlle("Bc4 Bf4", "Bb5 Td5 Lc5 Sg5 Lf5 De3 Te5"),
+        texte: [
+          { wer: "eule", text: "Jetzt hast du zwei Bauern. Die Wölfe haben auch Bauern, die genauso ziehen wie deine, nur in die andere Richtung." },
+          { wer: "eichhoernchen", text: "Tippe alle Wölfe an, die einer deiner Bauern schlagen kann!" },
+        ],
+        hinweis: "Diesen Wolf kann kein Bauer schlagen. Bauern schlagen nur schräg nach vorn.",
+      },
+      {
+        art: "sammeln",
+        titel: "Die Umwandlung",
+        figur: { typ: "bauer", feld: "b5" },
+        sterne: ["b7", "h8"],
+        texte: [
+          { wer: "eule", text: "Jetzt kommt das Tollste: Schafft es ein Bauer bis ganz nach hinten, verwandelt er sich! Meistens in eine Dame." },
+          { wer: "eichhoernchen", text: "Lauf mit dem Bauern nach hinten und hol dann mit deiner neuen Dame den zweiten Stern!" },
+        ],
+      },
+      {
+        art: "antippen",
+        titel: "Freibauern",
+        stellung: { weiss: "Ba4 Bc3 Be4 Bg3 Bh2", schwarz: "Bb6 Bc5 Bd5" },
+        ziele: freibauern("Ba4 Bc3 Be4 Bg3 Bh2", "Bb6 Bc5 Bd5"),
+        texte: [
+          { wer: "eule", text: "Ein Freibauer ist ein Bauer, den kein Wolfsbauer aufhalten kann. Vor ihm steht kein Wolfsbauer, weder auf seiner Linie noch auf den Linien daneben." },
+          { wer: "eule", text: "Freibauern sind gefährlich! Sie können bis nach hinten laufen und sich verwandeln." },
+          { wer: "eichhoernchen", text: "Tippe alle deine Freibauern an!" },
+        ],
+        hinweis: "Das ist kein Freibauer. Vor ihm oder schräg vor ihm steht ein Wolfsbauer, der ihn aufhalten kann.",
+      },
+      {
+        art: "taktik",
+        titel: "Kleiner Bauer, große Beute",
+        stellung: { weiss: "Kg1 Be4", schwarz: "Kg8 Td5 Lf5 Bc6" },
+        ziel: { art: "gewinn", mindestens: 4 },
+        zuege: 1,
+        auftrag: "Ziel: Mach den besten Fang!",
+        texte: [
+          { wer: "eule", text: "Ein Bauer ist nur 1 Punkt wert. Wenn er einen Turm schlägt, ist das ein super Tausch, auch wenn der Turm beschützt ist!" },
+          { wer: "eichhoernchen", text: "Dein Bauer kann zwei Wölfe schlagen. Welcher Fang lohnt sich mehr?" },
+        ],
+        hinweis: "Der Turm ist mehr wert als der Läufer. Selbst wenn der Wolfsbauer zurückschlägt, gewinnst du mehr.",
+        lob: { wer: "eule", text: "Richtig! Bauer gegen Turm ist ein riesiger Gewinn für dich." },
+      },
+      {
+        art: "taktik",
+        titel: "Die Bauerngabel",
+        stellung: { weiss: "Kh1 Bd3 Be3", schwarz: "Kh8 Lc5 Se5" },
+        ziel: { art: "gewinn", mindestens: 2 },
+        zuege: 2,
+        auftrag: "Ziel: Greif zwei Wölfe mit einem Bauern an!",
+        texte: [
+          { wer: "eule", text: "Auch ein Bauer kann eine Gabel machen. Er greift dann zwei Wölfe gleichzeitig an, einen links und einen rechts." },
+          { wer: "eichhoernchen", text: "Welcher Bauer kann so ziehen, dass er Läufer und Springer gleichzeitig angreift?" },
+        ],
+        hinweis: "Von dort greift dein Bauer nicht beide Wölfe an. Er schlägt schräg links und schräg rechts nach vorn.",
+        danach: { wer: "eichhoernchen", text: "Ein Wolf ist geflüchtet. Schnapp dir den anderen!" },
+        lob: { wer: "eule", text: "Bauerngabel! Der kleine Bauer hat einen großen Wolf erwischt." },
+      },
+      {
+        art: "sammeln",
+        titel: "Trampel",
+        figur: { typ: "bauer", feld: "b2" },
+        sterne: ["b8"],
+        woelfe: [
+          {
+            name: "Trampel",
+            figur: "B",
+            unfangbar: true,
+            weg: ["g6", "g5", "g4", "g3", "g2", "g1"],
+            zielBild: "👑",
+            entwischt: "Juhu! Ich bin unten angekommen und werde eine Wolfsdame!",
+          },
+        ],
+        texte: [
+          { wer: "wolf", name: "Trampel", text: "Stampf, stampf. Ich bin Trampel. Ich gehe immer nur geradeaus. Und gleich bin ich unten und werde eine Wolfsdame!" },
+          { wer: "eule", text: "Trampel ist ein Wolfsbauer. Nach jedem deiner Züge geht er ein Feld weiter nach unten." },
+          { wer: "eichhoernchen", text: "Sei schneller! Lauf mit deinem Bauern bis ganz nach oben, bevor Trampel unten bei der Krone ist!" },
+        ],
+        hinweis: "Trampel war schneller. Tipp: Beim allerersten Zug darf dein Bauer zwei Felder gehen!",
+      },
+    ],
+  },
 ];
 
 /** Stationen, die noch kommen – auf der Karte als „bald“ zu sehen */
 export const KOMMENDE = [
-  { name: "Der Springer", wolf: "Zickzack" },
-  { name: "Der Bauer", wolf: "Trampel" },
   { name: "Schach und Matt", wolf: "Schlauberger" },
   { name: "Sonderregeln" },
 ];

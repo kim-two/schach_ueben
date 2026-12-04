@@ -32,6 +32,7 @@ export function diagonaleZwischen(von, bis) {
 
 const GERADE = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const SCHRAEG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+const SPRUENGE = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
 export const RICHTUNGEN = {
   turm: GERADE,
   laeufer: SCHRAEG,
@@ -40,6 +41,8 @@ export const RICHTUNGEN = {
 
 export const FIGUR_NAME = {
   koenig: { der: "der König", den: "den König", Der: "Der König" },
+  springer: { der: "der Springer", den: "den Springer", Der: "Der Springer" },
+  bauer: { der: "der Bauer", den: "den Bauern", Der: "Der Bauer" },
   turm: { der: "der Turm", den: "den Turm", Der: "Der Turm" },
   laeufer: { der: "der Läufer", den: "den Läufer", Der: "Der Läufer" },
   dame: { der: "die Dame", den: "die Dame", Der: "Die Dame" },
@@ -53,9 +56,20 @@ export const FIGUR_NAME = {
 export function zugziele(typ, von, hindernisse, gegner) {
   const ziele = [];
   const schlaege = [];
-  if (typ === "koenig") {
+  if (typ === "bauer") {
+    // Geradeaus ziehen (vom Start auch zwei Felder), schräg nach vorn schlagen
     const [x, y] = xy(von);
-    for (const [dx, dy] of RICHTUNGEN.dame) {
+    const frei = (f) => !hindernisse.has(f) && !gegner.has(f);
+    if (imBrett(x, y + 1) && frei(feld(x, y + 1))) {
+      ziele.push(feld(x, y + 1));
+      if (y === 1 && frei(feld(x, y + 2))) ziele.push(feld(x, y + 2));
+    }
+    for (const dx of [-1, 1]) if (imBrett(x + dx, y + 1) && gegner.has(feld(x + dx, y + 1))) schlaege.push(feld(x + dx, y + 1));
+    return { ziele, schlaege };
+  }
+  if (typ === "koenig" || typ === "springer") {
+    const [x, y] = xy(von);
+    for (const [dx, dy] of typ === "springer" ? SPRUENGE : RICHTUNGEN.dame) {
       if (!imBrett(x + dx, y + dy)) continue;
       const f = feld(x + dx, y + dy);
       if (hindernisse.has(f)) continue;
@@ -89,6 +103,8 @@ export function aufBahn(typ, von, ziel) {
   const dy = y2 - y1;
   if (dx === 0 && dy === 0) return false;
   if (typ === "koenig") return Math.max(Math.abs(dx), Math.abs(dy)) === 1;
+  if (typ === "springer") return Math.abs(dx * dy) === 2;
+  if (typ === "bauer") return dx === 0 && (dy === 1 || (dy === 2 && y1 === 1));
   const gerade = dx === 0 || dy === 0;
   const schraeg = Math.abs(dx) === Math.abs(dy);
   if (typ === "turm") return gerade;
@@ -105,6 +121,8 @@ export function aufBahn(typ, von, ziel) {
 //  Wolf mit sammelt: true – Wettrennen: Der Wolf läuft seinen Weg und frisst jeden Stern, auf den er tritt
 //          (dann ist die Aufgabe verloren). Er kann nicht gefangen werden und versperrt den Weg.
 //          Am Ende seines Wegs bleibt er stehen (kein Wald).
+//  Wolf mit unfangbar: true – kann nicht gefangen werden (z. B. Trampel, der nur das Ziel erreichen will);
+//          zielBild: Bild für das Ende seines Wegs (sonst Wald 🌲).
 
 export function hindernisse(aufgabe) {
   const h = new Set([...(aufgabe.baeume || []), ...(aufgabe.steine || [])]);
@@ -117,13 +135,14 @@ const gegnerListe = (aufgabe) =>
 
 export function startZustand(aufgabe) {
   return {
+    typ: aufgabe.figur.typ,
     pos: aufgabe.figur.feld,
     sterne: [...(aufgabe.sterne || [])],
     woelfe: (aufgabe.woelfe || []).map((w) => ({
       feld: w.weg ? w.weg[0] : w.feld,
       i: 0,
       gefangen: false,
-      unfangbar: w.figur === "K" || !!w.sammelt,
+      unfangbar: w.figur === "K" || !!w.sammelt || !!w.unfangbar,
     })),
     gegner: gegnerListe(aufgabe).map((g) => ({ ...g, gefangen: false })),
     zuege: 0,
@@ -148,7 +167,7 @@ function sicherFuerKoenig(aufgabe, z, ziel) {
 
 /** Felder, die die Wölfe angreifen (für die Anzeige beim König) */
 export function gefahrFelder(aufgabe, z) {
-  if (aufgabe.figur.typ !== "koenig") return [];
+  if (z.typ !== "koenig") return [];
   const alle = [];
   for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
     const f = feld(x, y);
@@ -161,8 +180,8 @@ export function moeglicheZuege(aufgabe, z) {
   const sperren = hindernisse(aufgabe);
   z.woelfe.forEach((w) => w.unfangbar && sperren.add(w.feld));
   const schlagbar = new Set([...fangbareWoelfe(z), ...aktiveGegner(z).map((g) => g.feld)]);
-  let { ziele, schlaege } = zugziele(aufgabe.figur.typ, z.pos, sperren, schlagbar);
-  if (aufgabe.figur.typ === "koenig") {
+  let { ziele, schlaege } = zugziele(z.typ, z.pos, sperren, schlagbar);
+  if (z.typ === "koenig") {
     ziele = ziele.filter((f) => sicherFuerKoenig(aufgabe, z, f));
     schlaege = schlaege.filter((f) => sicherFuerKoenig(aufgabe, z, f));
   }
@@ -183,6 +202,7 @@ const nebeneinander = (a, b) => {
  */
 export function ziehe(aufgabe, z, ziel) {
   const n = {
+    typ: z.typ,
     pos: ziel,
     sterne: z.sterne.filter((f) => f !== ziel),
     woelfe: z.woelfe.map((w) => ({ ...w })),
@@ -193,6 +213,10 @@ export function ziehe(aufgabe, z, ziel) {
   };
   const ereignisse = [{ art: "zug", von: z.pos, nach: ziel }];
   if (n.sterne.length < z.sterne.length) ereignisse.push({ art: "stern", feld: ziel });
+  if (n.typ === "bauer" && ziel[1] === "8") {
+    n.typ = "dame";
+    ereignisse.push({ art: "umwandlung", feld: ziel });
+  }
 
   n.woelfe.forEach((w, wi) => {
     if (!w.gefangen && !w.unfangbar && w.feld === ziel) {
@@ -222,7 +246,7 @@ export function ziehe(aufgabe, z, ziel) {
       const besetzt =
         naechstes === n.pos ||
         n.woelfe.some((o) => o !== w && !o.gefangen && o.feld === naechstes) ||
-        (def.figur === "K" && aufgabe.figur.typ === "koenig" && nebeneinander(naechstes, n.pos));
+        (def.figur === "K" && n.typ === "koenig" && nebeneinander(naechstes, n.pos));
       if (besetzt) {
         ereignisse.push({ art: "wartet", wi });
         return;
@@ -248,7 +272,7 @@ export function ziehe(aufgabe, z, ziel) {
 function schluessel(aufgabe, z) {
   const takte = (aufgabe.woelfe || []).reduce((p, w) => p * (w.takt || 1), 1);
   return [
-    z.pos,
+    z.typ + z.pos,
     [...z.sterne].sort().join(","),
     z.woelfe.map((w) => (w.gefangen ? "x" : w.feld + w.i)).join(","),
     z.gegner.map((g) => (g.gefangen ? "x" : "o")).join(""),

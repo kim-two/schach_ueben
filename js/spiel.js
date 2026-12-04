@@ -210,8 +210,8 @@ export function zeigeAufgabe(app, opt) {
 
   // ---------- Aufgabe: Figur ziehen, Sterne sammeln, Wölfe fangen ----------
   function starteSammeln() {
-    const typ = aufgabe.figur.typ;
-    const name = FIGUR_NAME[typ];
+    let typ = aufgabe.figur.typ;
+    let name = FIGUR_NAME[typ];
     const optimal = besteZugzahl(aufgabe);
     const sperren = hindernisse(aufgabe);
     let z = startZustand(aufgabe);
@@ -219,7 +219,7 @@ export function zeigeAufgabe(app, opt) {
 
     (aufgabe.baeume || []).forEach((f) => stueck("🌳", f, "hindernis"));
     (aufgabe.steine || []).forEach((f) => stueck("🪨", f, "hindernis"));
-    (aufgabe.woelfe || []).forEach((w) => w.weg && !w.rundweg && !w.sammelt && stueck("🌲", w.weg[w.weg.length - 1], "hindernis wald"));
+    (aufgabe.woelfe || []).forEach((w) => w.weg && !w.rundweg && !w.sammelt && stueck(w.zielBild || "🌲", w.weg[w.weg.length - 1], "hindernis wald"));
     const sternEls = new Map(z.sterne.map((f) => [f, stueck("⭐", f, "stern")]));
     const wolfEls = (aufgabe.woelfe || []).map((w, wi) =>
       stueck(`${w.figur ? figurSvg(w.figur, "s") : '<span class="wolf-bild">🐺</span>'}${w.name ? `<span class="name">${w.name}</span>` : ""}`,
@@ -255,7 +255,12 @@ export function zeigeAufgabe(app, opt) {
         return "Der König geht immer nur einen Schritt. Schau auf die grünen Felder!";
       }
       if (sperren.has(f)) return `Dort steht etwas im Weg. Da kann ${name.der} nicht hin.`;
-      if (aufBahn(typ, z.pos, f)) return `Da ist etwas im Weg! ${name.Der} kann nicht darüber springen.`;
+      if (typ !== "springer" && typ !== "bauer" && aufBahn(typ, z.pos, f)) return `Da ist etwas im Weg! ${name.Der} kann nicht darüber springen.`;
+      if (typ === "springer") return "Da kann der Springer nicht hin. Er springt immer zwei Felder geradeaus und eins zur Seite. Schau auf die grünen Felder!";
+      if (typ === "bauer") {
+        if (aufBahn("turm", z.pos, f) && f[0] === z.pos[0] && f > z.pos) return "Da ist etwas im Weg! Der Bauer kann nicht darüber springen und geradeaus nicht schlagen.";
+        return "Der Bauer geht nur geradeaus nach vorn. Schlagen kann er nur schräg nach vorn. Schau auf die grünen Felder!";
+      }
       if (typ === "turm") return "Da kann der Turm nicht hin. Er fährt nur geradeaus. Schau auf die grünen Felder!";
       if (typ === "laeufer") return "Da kann der Läufer nicht hin. Er fährt nur schräg. Schau auf die grünen Felder!";
       return "Da kann die Figur nicht hin. Schau auf die grünen Felder!";
@@ -294,6 +299,16 @@ export function zeigeAufgabe(app, opt) {
           setzePos(figurEl, e.nach);
           klang("zug");
           await warte(380);
+        } else if (e.art === "umwandlung") {
+          typ = z.typ;
+          name = FIGUR_NAME[typ];
+          figurEl.innerHTML = figurSvg(typ);
+          figurEl.classList.remove("huepf");
+          void figurEl.offsetWidth;
+          figurEl.classList.add("huepf");
+          klang("sieg");
+          sage("eichhoernchen", "Umwandlung! Dein Bauer ist jetzt eine Dame!");
+          await warte(700);
         } else if (e.art === "stern") {
           sternEls.get(e.feld)?.classList.add("weg");
           klang("stern");

@@ -12,7 +12,8 @@ Das Konzept (Geschichte, Wölfe, Lernweg) steht im claude.ai-Projekt „Schach-L
 - Kein Build-Schritt, keine Abhängigkeiten: reines HTML/CSS/JavaScript (ES-Module).
 
 ## Aufgaben
-- Kapitel: Schachbrett, Turm, Läufer, König, Dame (je Kapitel erst Grundzüge, dann Taktik, am Ende ein Wolf).
+- Kapitel: Schachbrett, Turm, Läufer, König, Dame, Springer, Bauer (je Kapitel erst Grundzüge, dann Taktik, am Ende ein Wolf).
+- Wolf-Finale als Wettrennen: Wolf mit `sammelt: true` frisst Sterne auf seinem Weg; neue Rennen mit einem Suchskript entwerfen (gierig spielen soll verlieren, wenige Startzüge sollen gewinnen).
 - Fortschritt wird pro Aufgabe unter `station:titel` gespeichert → **Titel einer Aufgabe nicht ändern** (sonst gehen Sterne verloren); innerhalb einer Station müssen Titel eindeutig sein.
 - Ein Kapitel öffnet sich, sobald die letzte Aufgabe (der Wolf) des vorigen gelöst ist.
 - Taktik-Aufgaben: Lösungen nicht von Hand festlegen – die Engine rechnet aus, welche Züge das Ziel erreichen. `node tests/pruefe-aufgaben.js` zeigt alle richtigen Züge; Ziel ist meist genau eine Lösung.
