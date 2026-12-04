@@ -3,9 +3,13 @@
 import {
   xy, feld, LINIEN, FIGUR_NAME, aufBahn, hindernisse,
   startZustand, moeglicheZuege, ziehe, geschafft, besteZugzahl,
-  sterneFuerZuege, sterneFuerFehler,
+  sterneFuerZuege, sterneFuerFehler, gefahrFelder,
 } from "./regeln.js";
 import { figurSvg } from "./figuren.js";
+import {
+  stellung as baueStellung, taktikStart, zuege as legaleZuege, ziehe as schachZug, angriffeVon,
+  zielwert, zugErfuellt, erreicht, wolfsAntwort, imSchach, koenigFeld, grundFuerVerbot, FIGUR_WORT, alleAngriffe,
+} from "./schach.js";
 import { sprich, stoppe } from "./sprache.js";
 import { klang } from "./klang.js";
 
@@ -47,6 +51,7 @@ export function zeigeAufgabe(app, opt) {
           </div>
         </div>
         <div class="status"></div>
+        <button class="knopf leise klein-knopf" data-aktion="angriffe" hidden>👀 Was greifen die Wölfe an?</button>
       </div>
       <div class="brett-bereich">
         <div class="brett">
@@ -167,6 +172,13 @@ export function zeigeAufgabe(app, opt) {
     if (aufgabe.eichhoernchen) stueck("🐿️", aufgabe.eichhoernchen, "tier");
     if (aufgabe.eule) stueck("🦉", aufgabe.eule, "tier");
     if (aufgabe.figur) stueck(figurSvg(aufgabe.figur.typ), aufgabe.figur.feld, "figur");
+    (aufgabe.baeume || []).forEach((f) => stueck("🌳", f, "hindernis"));
+    if (aufgabe.stellung) {
+      const { brett: b } = baueStellung(aufgabe.stellung.weiss, aufgabe.stellung.schwarz);
+      for (const [f, st] of Object.entries(b)) stueck(figurSvg(st[1], st[0]), f, "figur" + (st[0] === "s" ? " schwarz" : ""));
+      const k = koenigFeld(b, "w");
+      if (k && imSchach({ brett: b, am: "w" })) feldEl(k).classList.add("schach");
+    }
 
     const zeigeStatus = () => {
       statusEl.innerHTML = `Gefunden: <b>${gefunden.size}</b> von ${ziele.size}`;
@@ -207,11 +219,12 @@ export function zeigeAufgabe(app, opt) {
 
     (aufgabe.baeume || []).forEach((f) => stueck("🌳", f, "hindernis"));
     (aufgabe.steine || []).forEach((f) => stueck("🪨", f, "hindernis"));
-    (aufgabe.woelfe || []).forEach((w) => w.weg && stueck("🌲", w.weg[w.weg.length - 1], "hindernis wald"));
+    (aufgabe.woelfe || []).forEach((w) => w.weg && !w.rundweg && stueck("🌲", w.weg[w.weg.length - 1], "hindernis wald"));
     const sternEls = new Map(z.sterne.map((f) => [f, stueck("⭐", f, "stern")]));
     const wolfEls = (aufgabe.woelfe || []).map((w, wi) =>
-      stueck(`<span class="wolf-bild">🐺</span>${w.name ? `<span class="name">${w.name}</span>` : ""}`,
-        z.woelfe[wi].feld, "wolf" + (w.weg ? " laeuft" : "")));
+      stueck(`${w.figur ? figurSvg(w.figur, "s") : '<span class="wolf-bild">🐺</span>'}${w.name ? `<span class="name">${w.name}</span>` : ""}`,
+        z.woelfe[wi].feld, "wolf" + (w.weg ? " laeuft" : "") + (w.figur ? " figur schwarz" : "")));
+    const gegnerEls = z.gegner.map((g) => stueck(figurSvg(g.stein[1], "s"), g.feld, "figur schwarz"));
     const figurEl = stueck(figurSvg(typ), z.pos, "figur aktiv");
 
     function zeigeStatus() {
@@ -221,8 +234,11 @@ export function zeigeAufgabe(app, opt) {
       felderEl.querySelectorAll(".spur").forEach((el) => el.classList.remove("spur"));
       (aufgabe.woelfe || []).forEach((w, wi) => {
         if (!w.weg || z.woelfe[wi].gefangen) return;
-        w.weg.slice(z.woelfe[wi].i + 1, -1).forEach((f) => feldEl(f).classList.add("spur"));
+        const spur = w.rundweg ? w.weg.filter((f) => f !== z.woelfe[wi].feld) : w.weg.slice(z.woelfe[wi].i + 1, -1);
+        spur.forEach((f) => feldEl(f).classList.add("spur"));
       });
+      felderEl.querySelectorAll(".gefahr").forEach((el) => el.classList.remove("gefahr"));
+      gefahrFelder(aufgabe, z).forEach((f) => feldEl(f).classList.add("gefahr"));
     }
     function zeigeZiele() {
       felderEl.querySelectorAll(".ziel, .schlag").forEach((el) => el.classList.remove("ziel", "schlag"));
@@ -232,6 +248,11 @@ export function zeigeAufgabe(app, opt) {
       schlaege.forEach((f) => feldEl(f).classList.add("schlag"));
     }
     function hinweisFuer(f) {
+      if (typ === "koenig") {
+        if (sperren.has(f) || z.woelfe.some((w) => w.unfangbar && w.feld === f)) return "Dort steht etwas im Weg. Da kann der König nicht hin.";
+        if (aufBahn(typ, z.pos, f)) return "Vorsicht! Dieses Feld greift ein Wolf an. Dorthin darf der König nicht.";
+        return "Der König geht immer nur einen Schritt. Schau auf die grünen Felder!";
+      }
       if (sperren.has(f)) return `Dort steht etwas im Weg. Da kann ${name.der} nicht hin.`;
       if (aufBahn(typ, z.pos, f)) return `Da ist etwas im Weg! ${name.Der} kann nicht darüber springen.`;
       if (typ === "turm") return "Da kann der Turm nicht hin. Er fährt nur geradeaus. Schau auf die grünen Felder!";
@@ -288,6 +309,11 @@ export function zeigeAufgabe(app, opt) {
           wolfEls[e.wi].classList.remove("schlaeft");
           setzePos(wolfEls[e.wi], e.nach);
           await warte(420);
+        } else if (e.art === "gegner-geschlagen") {
+          gegnerEls[e.gi].classList.add("flieht");
+          klang("fang");
+          sage("eichhoernchen", "Geschlagen! Ab in den Wald mit dir!");
+          await warte(400);
         } else if (e.art === "schlaeft") {
           wolfEls[e.wi].classList.add("schlaeft");
         }
@@ -315,15 +341,206 @@ export function zeigeAufgabe(app, opt) {
     };
   }
 
-  function zeigeNochmal(text) {
+  // ---------- Aufgabe: Taktik (echte Stellung, die Wölfe antworten) ----------
+  function starteTaktik() {
+    const start = taktikStart(aufgabe);
+    const ziel = zielwert(aufgabe, start);
+    let pos, rest, auswahl, gesperrt, ersterZug;
+    let fehler = 0;
+    let els = new Map();
+
+    const zielText = aufgabe.auftrag ||
+      (aufgabe.ziel.art === "matt" ? `Ziel: Schachmatt${aufgabe.zuege > 1 ? ` in ${aufgabe.zuege} Zügen` : ""}`
+        : aufgabe.ziel.art === "sicher" ? "Ziel: Nichts verlieren!" : "Ziel: Gewinne eine Figur!");
+
+    function aufbauen() {
+      ebene.innerHTML = "";
+      els = new Map();
+      bereich.querySelector(".brett-hinweis")?.remove();
+      pos = { brett: { ...start.brett }, am: "w" };
+      rest = aufgabe.zuege || 1;
+      auswahl = null;
+      gesperrt = false;
+      ersterZug = true;
+      for (const [f, st] of Object.entries(pos.brett)) {
+        const name = aufgabe.namen?.[f] ? `<span class="name">${aufgabe.namen[f]}</span>` : "";
+        const el = st[1] === "X" ? stueck("🌳", f, "hindernis")
+          : stueck(figurSvg(st[1], st[0]) + name, f, "figur" + (st[0] === "s" ? " schwarz" : "") + (name ? " wolf" : ""));
+        els.set(f, el);
+      }
+      const eigene = Object.entries(pos.brett).filter(([, st]) => st[0] === "w");
+      if (eigene.length === 1) waehle(eigene[0][0]);
+      markiere();
+    }
+    function zeigeStatus() {
+      statusEl.innerHTML = `${zielText}` + (fehler ? ` <span class="ziel-zuege">Versuche: ${fehler + 1}</span>` : "");
+    }
+    function markiere() {
+      felderEl.querySelectorAll(".ziel, .schlag, .auswahl, .schach").forEach((el) => el.classList.remove("ziel", "schlag", "auswahl", "schach"));
+      for (const farbe of ["w", "s"]) {
+        const k = koenigFeld(pos.brett, farbe);
+        if (k && imSchach(pos, farbe)) feldEl(k).classList.add("schach");
+      }
+      if (!auswahl || gesperrt) return;
+      feldEl(auswahl).classList.add("auswahl");
+      for (const z of legaleZuege(pos).filter((z) => z.von === auswahl))
+        feldEl(z.nach).classList.add(z.geschlagen ? "schlag" : "ziel");
+    }
+    function waehle(f) {
+      auswahl = f;
+      markiere();
+    }
+    function zeigeAngriffe(f) {
+      const felder = angriffeVon(pos.brett, f, pos.brett[f]);
+      felder.forEach((g) => feldEl(g).classList.add("bedroht"));
+      setTimeout(() => felder.forEach((g) => feldEl(g)?.classList.remove("bedroht")), 1600);
+    }
+    async function bewege(zug) {
+      const el = els.get(zug.von);
+      const opfer = els.get(zug.nach);
+      if (opfer) {
+        opfer.classList.add("flieht");
+        setTimeout(() => opfer.remove(), 700);
+      }
+      els.delete(zug.von);
+      els.set(zug.nach, el);
+      setzePos(el, zug.nach);
+      if (zug.umwandlung) el.innerHTML = figurSvg("D", zug.stein[0]);
+      klang(opfer ? "fang" : "zug");
+      pos = schachZug(pos, zug);
+      await warte(450);
+    }
+
+    beiTipp = async (f) => {
+      if (gesperrt) return;
+      const stein = pos.brett[f];
+      if (stein && stein[0] === "w") {
+        if (!legaleZuege(pos).some((z) => z.von === f)) {
+          blinkeFalsch(f);
+          sage("eichhoernchen", imSchach(pos) ? "Dein König steht im Schach! Diese Figur kann das nicht verhindern."
+            : "Diese Figur kann gerade nicht ziehen. Sonst stünde dein König im Schach.");
+          return;
+        }
+        waehle(f);
+        return;
+      }
+      if (stein && stein[0] === "s" && !auswahl) {
+        zeigeAngriffe(f);
+        sage("eichhoernchen", "Dieser Wolf greift die roten Felder an.");
+        return;
+      }
+      if (!auswahl) {
+        sage("eichhoernchen", "Tippe zuerst eine deiner weißen Figuren an.");
+        return;
+      }
+      const zug = legaleZuege(pos).find((z) => z.von === auswahl && z.nach === f);
+      if (!zug) {
+        if (stein && stein[0] === "s") {
+          zeigeAngriffe(f);
+        }
+        blinkeFalsch(f);
+        klang("falsch");
+        const grund = grundFuerVerbot(pos, auswahl, f);
+        const wort = FIGUR_WORT[pos.brett[auswahl][1]];
+        sage("eichhoernchen",
+          grund === "koenig-gefahr" ? "Vorsicht! Dieses Feld greift ein Wolf an. Dein König darf da nicht hin."
+            : grund === "schach" ? "Dein König steht im Schach! Du musst zuerst das Schach abwehren."
+              : grund === "fesselung" ? `Wenn ${wort.der} zieht, steht dein König im Schach. ${wort.der[0].toUpperCase() + wort.der.slice(1)} ist gefesselt!`
+                : `Da kann ${wort.der} nicht hin. Schau auf die grünen Felder!`);
+        return;
+      }
+
+      gesperrt = true;
+      const vorher = pos;
+      const richtig = (!ersterZug || !aufgabe.mitFigur || zug.stein[1] === aufgabe.mitFigur) && zugErfuellt(vorher, zug, ziel, rest);
+      ersterZug = false;
+      auswahl = null;
+      markiere();
+      await bewege(zug);
+      markiere();
+      if (!aktiv) return;
+
+      if (!richtig) {
+        fehler++;
+        zeigeStatus();
+        const antwort = wolfsAntwort(pos, rest - 1);
+        let text = aufgabe.hinweis || "Das hat leider nicht geklappt.";
+        if (antwort) {
+          await warte(300);
+          const opfer = antwort.geschlagen;
+          await bewege(antwort);
+          markiere();
+          if (opfer) text = `Oh nein! Der Wolf schnappt sich ${FIGUR_WORT[opfer[1]].dein}. ${text}`;
+          else if (aufgabe.ziel.art === "matt") text = `Das ist noch kein Schachmatt. ${text}`;
+        }
+        klang("wolf");
+        sage("eichhoernchen", text);
+        await warte(700);
+        zeigeNochmal("Versuch es nochmal!", true);
+        return;
+      }
+
+      rest--;
+      if (erreicht(pos, ziel, rest)) {
+        klang("gut");
+        if (aufgabe.erfolg) sage(aufgabe.erfolg.wer, aufgabe.erfolg.text);
+        await warte(aufgabe.erfolg ? 1400 : 700);
+        beenden(sterneFuerFehler(fehler), { fehler });
+        return;
+      }
+      // Die Wölfe antworten
+      await warte(350);
+      const antwort = wolfsAntwort(pos, rest);
+      if (antwort) {
+        const schach = imSchach(schachZug(pos, antwort), "w");
+        await bewege(antwort);
+        markiere();
+        if (schach) sage("eichhoernchen", "Schach! Pass auf deinen König auf!");
+      }
+      if (aufgabe.danach) sage(aufgabe.danach.wer, aufgabe.danach.text, aufgabe.danach.name);
+      else sage("eichhoernchen", "Und jetzt? Finde den nächsten Zug!");
+      gesperrt = false;
+      // Die zuletzt gezogene Figur bleibt ausgewählt (wenn sie noch ziehen kann)
+      if (legaleZuege(pos).some((z) => z.von === zug.nach)) waehle(zug.nach);
+      else {
+        const eigene = Object.entries(pos.brett).filter(([, st]) => st[0] === "w");
+        if (eigene.length === 1) waehle(eigene[0][0]);
+      }
+    };
+
+    const angriffKnopf = wurzel.querySelector('[data-aktion="angriffe"]');
+    angriffKnopf.hidden = false;
+    angriffKnopf.addEventListener("click", () => {
+      const felder = [...alleAngriffe(pos.brett, "s")];
+      felder.forEach((g) => feldEl(g).classList.add("bedroht"));
+      setTimeout(() => felder.forEach((g) => feldEl(g)?.classList.remove("bedroht")), 2500);
+      sage("eichhoernchen", "Die roten Kreise zeigen, welche Felder die Wölfe angreifen.");
+    });
+
+    neustartIntern = () => {
+      aufbauen();
+      zeigeStatus();
+      if (texte.length) zeigeText(texte[Math.min(textIndex, texte.length - 1)]);
+    };
+    aufbauen();
+    zeigeStatus();
+  }
+
+  let neustartIntern = null;
+  wurzel.addEventListener("click", (e) => {
+    if (e.target.closest('[data-aktion="nochmal-intern"]') && neustartIntern) neustartIntern();
+  });
+
+  function zeigeNochmal(text, intern = false) {
     bereich.insertAdjacentHTML("beforeend", `
       <div class="brett-hinweis">
         <p>${text}</p>
-        <button class="knopf" data-aktion="nochmal">↺ Nochmal versuchen</button>
+        <button class="knopf" data-aktion="${intern ? "nochmal-intern" : "nochmal"}">↺ Nochmal versuchen</button>
       </div>`);
   }
 
   if (aufgabe.art === "antippen") starteAntippen();
+  else if (aufgabe.art === "taktik") starteTaktik();
   else starteSammeln();
 
   return () => {

@@ -2,7 +2,7 @@
 //
 // WICHTIG: Bei jeder Veröffentlichung VERSION erhöhen (und CACHE_VERSION in sw.js),
 // sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
-export const VERSION = "0.4.1";
+export const VERSION = "0.5.0";
 
 import { STATIONEN, KOMMENDE, GESCHICHTE } from "./stationen.js";
 import * as speicher from "./speicher.js";
@@ -18,12 +18,36 @@ setzeVorlesen(daten.vorlesen);
 setzeToene(daten.toene);
 
 // ---------- Hilfen ----------
-const schluessel = (s, i) => `${s.id}-${i}`;
+// Sterne werden pro Aufgabe unter "station:titel" gespeichert, damit neue Aufgaben eingefügt werden können.
+const slug = (t) => t.toLowerCase().replace(/[^a-zäöüß0-9]+/g, "-");
+const schluessel = (s, i) => `${s.id}:${slug(s.aufgaben[i].titel)}`;
 const sterneVon = (s, i) => daten.sterne[schluessel(s, i)] || 0;
 const stationSterne = (s) => s.aufgaben.reduce((n, _, i) => n + sterneVon(s, i), 0);
 const stationFertig = (s) => s.aufgaben.every((_, i) => sterneVon(s, i) > 0);
-const stationOffen = (si) => si === 0 || stationFertig(STATIONEN[si - 1]);
-const aufgabeOffen = (s, i) => i === 0 || sterneVon(s, i - 1) > 0;
+const wolfBesiegt = (s) => sterneVon(s, s.aufgaben.length - 1) > 0;
+// Ein Kapitel öffnet sich, sobald der Wolf am Ende des vorigen Kapitels besiegt ist
+const stationOffen = (si) => si === 0 || wolfBesiegt(STATIONEN[si - 1]);
+const aufgabeOffen = (s, i) => i === 0 || sterneVon(s, i - 1) > 0 || sterneVon(s, i) > 0;
+
+// Alter Speicherstand (bis Version 0.4): Sterne nach Position "turm-3" → umrechnen auf Titel
+const ALTE_REIHENFOLGE = {
+  brett: ["Die Felder", "Hell und dunkel", "Die Reihen", "Die Linien", "Die Diagonalen", "Noch eine Diagonale"],
+  turm: ["Der Turm", "Um die Ecke", "Stehen bleiben", "Bäume im Weg", "Wölfe fangen", "Sternenpuzzle", "Schnüffel"],
+  laeufer: ["Der Läufer", "Hin und her", "Immer die gleiche Farbe", "Steine im Weg", "Sternenpuzzle", "Schlafmütze"],
+};
+function umrechnen() {
+  let geaendert = false;
+  for (const [k, n] of Object.entries(daten.sterne)) {
+    const m = k.match(/^(\w+)-(\d+)$/);
+    if (!m) continue;
+    const titel = ALTE_REIHENFOLGE[m[1]]?.[Number(m[2])];
+    if (titel) daten.sterne[`${m[1]}:${slug(titel)}`] = Math.max(n, daten.sterne[`${m[1]}:${slug(titel)}`] || 0);
+    delete daten.sterne[k];
+    geaendert = true;
+  }
+  if (geaendert) speicher.speichere(daten);
+}
+umrechnen();
 const gesamtSterne = () => STATIONEN.reduce((n, s) => n + stationSterne(s), 0);
 const maxSterne = () => STATIONEN.reduce((n, s) => n + s.aufgaben.length * 3, 0);
 const sternReihe = (n, max = 3) => "⭐".repeat(n) + `<span class="leer">${"⭐".repeat(max - n)}</span>`;
@@ -207,7 +231,6 @@ function ergebnis(si, ai, sterne, info) {
   const s = STATIONEN[si];
   const a = s.aufgaben[ai];
   const vorher = sterneVon(s, ai);
-  const warStationFertig = stationFertig(s);
   daten.sterne[schluessel(s, ai)] = Math.max(vorher, sterne);
   speicher.speichere(daten);
 
@@ -240,7 +263,7 @@ function ergebnis(si, ai, sterne, info) {
     if (akt === "nochmal") spiele(si, ai);
     if (akt === "weiter") {
       if (!letzte) spiele(si, ai + 1);
-      else if (!warStationFertig && stationFertig(s)) stationGeschafft(si);
+      else if (vorher === 0) stationGeschafft(si);
       else karte();
     }
   });
@@ -286,6 +309,7 @@ function einstellungen() {
     if (a === "loeschen") {
       if (k.dataset.sicher) {
         daten = speicher.loesche();
+        umrechnen();
         o.remove();
         startBildschirm();
       } else {

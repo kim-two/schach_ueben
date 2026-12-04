@@ -3,6 +3,8 @@
 // Felder heißen wie im echten Schach: Buchstabe (Linie a–h) + Zahl (Reihe 1–8), z. B. "e4".
 // Intern: x = 0..7 (a..h), y = 0..7 (Reihe 1..8). a1 ist ein dunkles Feld.
 
+import { angegriffen } from "./schach.js";
+
 export const LINIEN = "abcdefgh";
 
 export const xy = (f) => [f.charCodeAt(0) - 97, Number(f[1]) - 1];
@@ -37,6 +39,7 @@ export const RICHTUNGEN = {
 };
 
 export const FIGUR_NAME = {
+  koenig: { der: "der König", den: "den König", Der: "Der König" },
   turm: { der: "der Turm", den: "den Turm", Der: "Der Turm" },
   laeufer: { der: "der Läufer", den: "den Läufer", Der: "Der Läufer" },
   dame: { der: "die Dame", den: "die Dame", Der: "Die Dame" },
@@ -50,6 +53,16 @@ export const FIGUR_NAME = {
 export function zugziele(typ, von, hindernisse, gegner) {
   const ziele = [];
   const schlaege = [];
+  if (typ === "koenig") {
+    const [x, y] = xy(von);
+    for (const [dx, dy] of RICHTUNGEN.dame) {
+      if (!imBrett(x + dx, y + dy)) continue;
+      const f = feld(x + dx, y + dy);
+      if (hindernisse.has(f)) continue;
+      (gegner.has(f) ? schlaege : ziele).push(f);
+    }
+    return { ziele, schlaege };
+  }
   for (const [dx, dy] of RICHTUNGEN[typ]) {
     let [x, y] = xy(von);
     for (;;) {
@@ -75,6 +88,7 @@ export function aufBahn(typ, von, ziel) {
   const dx = x2 - x1;
   const dy = y2 - y1;
   if (dx === 0 && dy === 0) return false;
+  if (typ === "koenig") return Math.max(Math.abs(dx), Math.abs(dy)) === 1;
   const gerade = dx === 0 || dy === 0;
   const schraeg = Math.abs(dx) === Math.abs(dy);
   if (typ === "turm") return gerade;
@@ -83,12 +97,20 @@ export function aufBahn(typ, von, ziel) {
 }
 
 // ---------- Sammel-Aufgaben (Figur zieht, sammelt Sterne, fängt Wölfe) ----------
+// Zusätzlich möglich:
+//  gegner: "Td8 Lf6" – schwarze Wolfsfiguren, die stehen bleiben. Sie versperren den Weg, und der König
+//          darf nicht auf Felder, die sie angreifen. Man kann sie schlagen (der König nur, wenn sie ungeschützt sind).
+//  Wolf mit figur: "K" – ein Wolfskönig (z. B. Grummel): läuft seinen Weg (rundweg: immer im Kreis),
+//          kann nicht gefangen werden, und die Könige dürfen nie direkt nebeneinander stehen.
 
 export function hindernisse(aufgabe) {
   const h = new Set([...(aufgabe.baeume || []), ...(aufgabe.steine || [])]);
-  for (const w of aufgabe.woelfe || []) if (w.weg) h.add(w.weg[w.weg.length - 1]); // Wald am Ende des Wolfswegs
+  for (const w of aufgabe.woelfe || []) if (w.weg && !w.rundweg) h.add(w.weg[w.weg.length - 1]); // Wald am Ende des Wolfswegs
   return h;
 }
+
+const gegnerListe = (aufgabe) =>
+  (aufgabe.gegner || "").split(/\s+/).filter(Boolean).map((t) => ({ feld: t.slice(1), stein: "s" + t[0] }));
 
 export function startZustand(aufgabe) {
   return {
@@ -98,19 +120,59 @@ export function startZustand(aufgabe) {
       feld: w.weg ? w.weg[0] : w.feld,
       i: 0,
       gefangen: false,
+      unfangbar: w.figur === "K",
     })),
+    gegner: gegnerListe(aufgabe).map((g) => ({ ...g, gefangen: false })),
     zuege: 0,
     entwischt: false,
   };
 }
 
-const wolfFelder = (z) => new Set(z.woelfe.filter((w) => !w.gefangen).map((w) => w.feld));
+const fangbareWoelfe = (z) => z.woelfe.filter((w) => !w.gefangen && !w.unfangbar).map((w) => w.feld);
+const aktiveGegner = (z) => z.gegner.filter((g) => !g.gefangen);
 
-export function moeglicheZuege(aufgabe, z) {
-  return zugziele(aufgabe.figur.typ, z.pos, hindernisse(aufgabe), wolfFelder(z));
+/** Ist das Feld für den König sicher (kein Wolf greift es an)? */
+function sicherFuerKoenig(aufgabe, z, ziel) {
+  const brett = {};
+  for (const f of hindernisse(aufgabe)) brett[f] = "xX";
+  for (const f of fangbareWoelfe(z)) brett[f] = "xX";
+  for (const g of aktiveGegner(z)) if (g.feld !== ziel) brett[g.feld] = g.stein;
+  z.woelfe.forEach((w) => {
+    if (w.unfangbar) brett[w.feld] = "sK";
+  });
+  return !angegriffen(brett, ziel, "s");
 }
 
-export const geschafft = (z) => z.sterne.length === 0 && z.woelfe.every((w) => w.gefangen);
+/** Felder, die die Wölfe angreifen (für die Anzeige beim König) */
+export function gefahrFelder(aufgabe, z) {
+  if (aufgabe.figur.typ !== "koenig") return [];
+  const alle = [];
+  for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
+    const f = feld(x, y);
+    if (f !== z.pos && !hindernisse(aufgabe).has(f) && !sicherFuerKoenig(aufgabe, z, f)) alle.push(f);
+  }
+  return alle;
+}
+
+export function moeglicheZuege(aufgabe, z) {
+  const sperren = hindernisse(aufgabe);
+  z.woelfe.forEach((w) => w.unfangbar && sperren.add(w.feld));
+  const schlagbar = new Set([...fangbareWoelfe(z), ...aktiveGegner(z).map((g) => g.feld)]);
+  let { ziele, schlaege } = zugziele(aufgabe.figur.typ, z.pos, sperren, schlagbar);
+  if (aufgabe.figur.typ === "koenig") {
+    ziele = ziele.filter((f) => sicherFuerKoenig(aufgabe, z, f));
+    schlaege = schlaege.filter((f) => sicherFuerKoenig(aufgabe, z, f));
+  }
+  return { ziele, schlaege };
+}
+
+export const geschafft = (z) => z.sterne.length === 0 && z.woelfe.every((w) => w.gefangen || w.unfangbar);
+
+const nebeneinander = (a, b) => {
+  const [x1, y1] = xy(a);
+  const [x2, y2] = xy(b);
+  return Math.max(Math.abs(x1 - x2), Math.abs(y1 - y2)) <= 1;
+};
 
 /**
  * Führt einen Zug aus. Danach machen laufende Wölfe ihren Schritt.
@@ -121,6 +183,7 @@ export function ziehe(aufgabe, z, ziel) {
     pos: ziel,
     sterne: z.sterne.filter((f) => f !== ziel),
     woelfe: z.woelfe.map((w) => ({ ...w })),
+    gegner: z.gegner.map((g) => ({ ...g })),
     zuege: z.zuege + 1,
     entwischt: false,
   };
@@ -128,9 +191,15 @@ export function ziehe(aufgabe, z, ziel) {
   if (n.sterne.length < z.sterne.length) ereignisse.push({ art: "stern", feld: ziel });
 
   n.woelfe.forEach((w, wi) => {
-    if (!w.gefangen && w.feld === ziel) {
+    if (!w.gefangen && !w.unfangbar && w.feld === ziel) {
       w.gefangen = true;
       ereignisse.push({ art: "gefangen", wi, feld: ziel });
+    }
+  });
+  n.gegner.forEach((g, gi) => {
+    if (!g.gefangen && g.feld === ziel) {
+      g.gefangen = true;
+      ereignisse.push({ art: "gegner-geschlagen", gi, feld: ziel });
     }
   });
 
@@ -143,19 +212,22 @@ export function ziehe(aufgabe, z, ziel) {
         ereignisse.push({ art: "schlaeft", wi });
         return;
       }
-      const naechstes = def.weg[w.i + 1];
+      const ni = def.rundweg ? (w.i + 1) % def.weg.length : w.i + 1;
+      const naechstes = def.weg[ni];
       if (!naechstes) return;
       const besetzt =
-        naechstes === n.pos || n.woelfe.some((o) => o !== w && !o.gefangen && o.feld === naechstes);
+        naechstes === n.pos ||
+        n.woelfe.some((o) => o !== w && !o.gefangen && o.feld === naechstes) ||
+        (def.figur === "K" && aufgabe.figur.typ === "koenig" && nebeneinander(naechstes, n.pos));
       if (besetzt) {
         ereignisse.push({ art: "wartet", wi });
         return;
       }
       const von = w.feld;
-      w.i += 1;
+      w.i = ni;
       w.feld = naechstes;
       ereignisse.push({ art: "wolfzug", wi, von, nach: naechstes });
-      if (w.i === def.weg.length - 1) {
+      if (!def.rundweg && w.i === def.weg.length - 1) {
         n.entwischt = true;
         ereignisse.push({ art: "entwischt", wi });
       }
@@ -169,7 +241,8 @@ function schluessel(aufgabe, z) {
   return [
     z.pos,
     [...z.sterne].sort().join(","),
-    z.woelfe.map((w) => (w.gefangen ? "x" : w.feld)).join(","),
+    z.woelfe.map((w) => (w.gefangen ? "x" : w.feld + w.i)).join(","),
+    z.gegner.map((g) => (g.gefangen ? "x" : "o")).join(""),
     z.zuege % takte,
   ].join("|");
 }

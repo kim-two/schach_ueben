@@ -11,6 +11,13 @@ Das Konzept (Geschichte, Wölfe, Lernweg) steht im claude.ai-Projekt „Schach-L
 - **Wird ein Text in `stationen.js` geändert, passt seine Aufnahme nicht mehr** – dann neu vertonen lassen oder Eintrag in `aufnahmen.js` entfernen.
 - Kein Build-Schritt, keine Abhängigkeiten: reines HTML/CSS/JavaScript (ES-Module).
 
+## Aufgaben
+- Kapitel: Schachbrett, Turm, Läufer, König, Dame (je Kapitel erst Grundzüge, dann Taktik, am Ende ein Wolf).
+- Fortschritt wird pro Aufgabe unter `station:titel` gespeichert → **Titel einer Aufgabe nicht ändern** (sonst gehen Sterne verloren); innerhalb einer Station müssen Titel eindeutig sein.
+- Ein Kapitel öffnet sich, sobald die letzte Aufgabe (der Wolf) des vorigen gelöst ist.
+- Taktik-Aufgaben: Lösungen nicht von Hand festlegen – die Engine rechnet aus, welche Züge das Ziel erreichen. `node tests/pruefe-aufgaben.js` zeigt alle richtigen Züge; Ziel ist meist genau eine Lösung.
+- Schwarze Figuren = Wolfsfiguren. Nur Figurenarten verwenden, die das Kind im Kapitel schon kennt.
+
 ## Regeln für Inhalte
 - Alle Texte auf Deutsch, kurze Sätze, für 8-Jährige verständlich. Jeder Text wird vorgelesen.
 - Sprecher: Ole (Eule, erklärt), Flitz (Eichhörnchen, feuert an, gibt Tipps), Wölfe mit eigenem Charakter.
@@ -23,8 +30,9 @@ Das Konzept (Geschichte, Wölfe, Lernweg) steht im claude.ai-Projekt „Schach-L
 - `index.html` – Hülle; alles wird per JavaScript aufgebaut
 - `js/main.js` – Start, Geschichte, Karte, Ergebnis, Einstellungen
 - `js/spiel.js` – Spielbildschirm (Brett, Sprechblase, Abläufe)
-- `js/regeln.js` – Zugregeln, Aufgabenlogik, Löser für die beste Zugzahl (ohne DOM, testbar)
-- `js/stationen.js` – Inhalte: Geschichte, Stationen, Aufgaben (hier neue Aufgaben ergänzen)
+- `js/regeln.js` – Sammel-Aufgaben: Zugregeln, Wölfe, König-Sicherheit, Löser für die beste Zugzahl (ohne DOM, testbar)
+- `js/schach.js` – Schach-Engine für Taktik-Aufgaben: alle Figuren, Schach/Matt, Minimax + Ruhesuche; entscheidet, ob ein Zug richtig ist, und wählt die Wolfsantwort
+- `js/stationen.js` – Inhalte: Geschichte, Stationen, Aufgaben (hier neue Aufgaben ergänzen; Aufgabenarten oben in der Datei beschrieben)
 - `js/figuren.js` – Figuren als SVG
 - `js/sprache.js` – Vorlesen: eigene Aufnahmen, sonst Gerätestimme (Web Speech API)
 - `js/aufnahmen.js` + `audio/` – eingesprochene, verfremdete Sätze (Satz muss exakt dem Text in `stationen.js` entsprechen)

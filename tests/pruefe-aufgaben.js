@@ -2,12 +2,41 @@
 // Aufruf: node tests/pruefe-aufgaben.js
 import { STATIONEN } from "../js/stationen.js";
 import { besteZugzahl, hindernisse, istDunkel, aufBahn } from "../js/regeln.js";
+import {
+  taktikStart, zielwert, zuege, ziehe, zugErfuellt, erreicht, wolfsAntwort, loesungen, zugText, imSchach, koenigFeld,
+} from "../js/schach.js";
+
+const slug = (t) => t.toLowerCase().replace(/[^a-zäöüß0-9]+/g, "-");
 
 const FELD = /^[a-h][1-8]$/;
 let fehler = 0;
 const melde = (s, i, a, text) => { fehler++; console.log(`✗ ${s.id} ${i + 1} „${a.titel}“: ${text}`); };
 
+/** Spielt eine Taktik-Aufgabe wie im Spiel durch, ausgehend vom ersten Zug. */
+function spieleDurch(a, erster) {
+  let pos = taktikStart(a);
+  const ziel = zielwert(a, pos);
+  let rest = a.zuege || 1;
+  let zug = erster;
+  const weg = [];
+  for (;;) {
+    pos = ziehe(pos, zug);
+    weg.push(zugText(zug));
+    rest--;
+    if (erreicht(pos, ziel, rest)) return { ok: true, weg };
+    if (rest <= 0) return { ok: false, weg };
+    const w = wolfsAntwort(pos, rest);
+    if (!w) return { ok: false, weg: [...weg, "(Wolf kann nicht ziehen)"] };
+    pos = ziehe(pos, w);
+    weg.push("Wolf " + zugText(w));
+    zug = zuege(pos).find((z) => zugErfuellt(pos, z, ziel, rest));
+    if (!zug) return { ok: false, weg: [...weg, "(keine Fortsetzung)"] };
+  }
+}
+
 for (const s of STATIONEN) {
+  const ids = s.aufgaben.map((a) => slug(a.titel));
+  ids.forEach((id, k) => ids.indexOf(id) !== k && melde(s, k, s.aufgaben[k], "Titel doppelt in dieser Station"));
   s.aufgaben.forEach((a, i) => {
     const alle = [
       ...(a.sterne || []), ...(a.ziele || []), ...(a.baeume || []), ...(a.steine || []),
@@ -16,6 +45,20 @@ for (const s of STATIONEN) {
     ].filter(Boolean);
     for (const f of alle) if (!FELD.test(f)) melde(s, i, a, `ungültiges Feld ${f}`);
 
+    if (a.art === "taktik") {
+      const start = taktikStart(a);
+      if (imSchach(start, "s")) melde(s, i, a, "Wolfskönig steht schon zu Beginn im Schach");
+      if (!zuege(start).length) melde(s, i, a, "Weiß hat keinen Zug");
+      const l = loesungen(a);
+      if (!l.length) { melde(s, i, a, "KEINE LÖSUNG"); return; }
+      for (const z of l) {
+        const r = spieleDurch(a, z);
+        if (!r.ok) melde(s, i, a, `Lösung ${zugText(z)} endet nicht erfolgreich: ${r.weg.join(" ")}`);
+      }
+      const bsp = spieleDurch(a, l[0]);
+      console.log(`✓ ${s.id} ${i + 1} „${a.titel}“: ${l.length} richtige(r) Zug/Züge (${l.map(zugText).join(", ")}), z. B. ${bsp.weg.join(" → ")}`);
+      return;
+    }
     if (a.art === "antippen") {
       if (!a.ziele?.length) melde(s, i, a, "keine Ziele");
       if (a.figur?.typ === "laeufer") {
@@ -29,7 +72,11 @@ for (const s of STATIONEN) {
     }
 
     // Sammeln: nichts doppelt belegt
-    const belegt = [a.figur.feld, ...(a.sterne || []), ...(a.baeume || []), ...(a.steine || []), ...(a.woelfe || []).flatMap((w) => w.weg || [w.feld])];
+    const gegnerFelder = (a.gegner || "").split(/\s+/).filter(Boolean).map((t) => t.slice(1));
+    const belegt = [a.figur.feld, ...(a.sterne || []), ...(a.baeume || []), ...(a.steine || []), ...gegnerFelder,
+      ...(a.woelfe || []).flatMap((w) => (w.rundweg ? [w.weg[0]] : w.weg || [w.feld]))];
+    for (const w of a.woelfe || []) if (w.rundweg) for (const f of w.weg)
+      if ([...(a.sterne || []), ...(a.baeume || []), ...(a.steine || []), a.figur.feld].includes(f)) melde(s, i, a, `Rundweg über belegtes Feld ${f}`);
     const doppelt = belegt.filter((f, k) => belegt.indexOf(f) !== k);
     if (doppelt.length) melde(s, i, a, `doppelt belegt: ${doppelt}`);
     for (const w of a.woelfe || []) if (w.weg) for (let k = 1; k < w.weg.length; k++)

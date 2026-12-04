@@ -4,7 +4,7 @@
 // WICHTIG: Bei jeder Veröffentlichung CACHE_VERSION erhöhen (und VERSION in js/main.js),
 // sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
 // Neue Dateien unten in DATEIEN eintragen.
-const CACHE_VERSION = "0.4.1";
+const CACHE_VERSION = "0.5.0";
 const CACHE_NAME = `schach-${CACHE_VERSION}`;
 
 const DATEIEN = [
@@ -14,6 +14,7 @@ const DATEIEN = [
   "js/main.js",
   "js/spiel.js",
   "js/regeln.js",
+  "js/schach.js",
   "js/stationen.js",
   "js/figuren.js",
   "js/sprache.js",
@@ -43,7 +44,6 @@ const DATEIEN = [
   "audio/ole-21.mp3",
   "audio/ole-22.mp3",
   "audio/ole-23.mp3",
-  "audio/ole-24.mp3",
   "audio/ole-25.mp3",
   "audio/ole-26.mp3",
   "audio/flitz-01.mp3",

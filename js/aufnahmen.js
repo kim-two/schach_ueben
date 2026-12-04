@@ -29,7 +29,6 @@ export const AUFNAHMEN = {
   "Auch der Läufer kann nicht über Steine springen.": "audio/ole-21.mp3",
   "Denk dran: Über einen Wolf kannst du nicht drüberfahren.": "audio/ole-22.mp3",
   "Schlafmütze ist so müde, dass sie nur nach jedem zweiten Zug einen Schritt macht. Fang sie, bevor sie im Wald ist!": "audio/ole-23.mp3",
-  "Großartig! Du kennst jetzt den Turm und den Läufer. Bald geht unsere Reise weiter: mit der Dame!": "audio/ole-24.mp3",
   "Die grünen Felder zeigen dir, wohin der Turm fahren darf. Tippe eins davon an.": "audio/ole-25.mp3",
   "Die grünen Felder zeigen dir, wohin der Läufer fahren darf. Tippe eins davon an.": "audio/ole-26.mp3",
 
