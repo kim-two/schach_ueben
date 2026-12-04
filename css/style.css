@@ -370,6 +370,8 @@ button {
 .stueck.figur.huepf { animation: huepf 0.4s; }
 .stueck.stern { animation: funkeln 2s ease-in-out infinite; }
 .stueck.stern.weg { animation: sternWeg 0.5s forwards; }
+.stueck.stern.gefressen { animation: sternGefressen 0.5s forwards; }
+@keyframes sternGefressen { to { transform: scale(0.1) rotate(180deg); opacity: 0; } }
 .stueck.wolf { flex-direction: column; }
 .stueck.figur.schwarz .figur-svg { width: 92%; height: 92%; }
 .stueck.wolf.figur .figur-svg { width: 92%; height: 92%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }

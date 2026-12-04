@@ -102,10 +102,13 @@ export function aufBahn(typ, von, ziel) {
 //          darf nicht auf Felder, die sie angreifen. Man kann sie schlagen (der König nur, wenn sie ungeschützt sind).
 //  Wolf mit figur: "K" – ein Wolfskönig (z. B. Grummel): läuft seinen Weg (rundweg: immer im Kreis),
 //          kann nicht gefangen werden, und die Könige dürfen nie direkt nebeneinander stehen.
+//  Wolf mit sammelt: true – Wettrennen: Der Wolf läuft seinen Weg und frisst jeden Stern, auf den er tritt
+//          (dann ist die Aufgabe verloren). Er kann nicht gefangen werden und versperrt den Weg.
+//          Am Ende seines Wegs bleibt er stehen (kein Wald).
 
 export function hindernisse(aufgabe) {
   const h = new Set([...(aufgabe.baeume || []), ...(aufgabe.steine || [])]);
-  for (const w of aufgabe.woelfe || []) if (w.weg && !w.rundweg) h.add(w.weg[w.weg.length - 1]); // Wald am Ende des Wolfswegs
+  for (const w of aufgabe.woelfe || []) if (w.weg && !w.rundweg && !w.sammelt) h.add(w.weg[w.weg.length - 1]); // Wald am Ende des Wolfswegs
   return h;
 }
 
@@ -120,7 +123,7 @@ export function startZustand(aufgabe) {
       feld: w.weg ? w.weg[0] : w.feld,
       i: 0,
       gefangen: false,
-      unfangbar: w.figur === "K",
+      unfangbar: w.figur === "K" || !!w.sammelt,
     })),
     gegner: gegnerListe(aufgabe).map((g) => ({ ...g, gefangen: false })),
     zuege: 0,
@@ -186,6 +189,7 @@ export function ziehe(aufgabe, z, ziel) {
     gegner: z.gegner.map((g) => ({ ...g })),
     zuege: z.zuege + 1,
     entwischt: false,
+    gefressen: false,
   };
   const ereignisse = [{ art: "zug", von: z.pos, nach: ziel }];
   if (n.sterne.length < z.sterne.length) ereignisse.push({ art: "stern", feld: ziel });
@@ -227,7 +231,12 @@ export function ziehe(aufgabe, z, ziel) {
       w.i = ni;
       w.feld = naechstes;
       ereignisse.push({ art: "wolfzug", wi, von, nach: naechstes });
-      if (!def.rundweg && w.i === def.weg.length - 1) {
+      if (def.sammelt && n.sterne.includes(naechstes)) {
+        n.sterne = n.sterne.filter((f) => f !== naechstes);
+        n.gefressen = true;
+        ereignisse.push({ art: "gefressen", wi, feld: naechstes });
+      }
+      if (!def.rundweg && !def.sammelt && w.i === def.weg.length - 1) {
         n.entwischt = true;
         ereignisse.push({ art: "entwischt", wi });
       }
@@ -257,7 +266,7 @@ export function besteZugzahl(aufgabe, maxTiefe = 16) {
       const { ziele, schlaege } = moeglicheZuege(aufgabe, z);
       for (const f of [...ziele, ...schlaege]) {
         const { zustand } = ziehe(aufgabe, z, f);
-        if (zustand.entwischt) continue;
+        if (zustand.entwischt || zustand.gefressen) continue;
         if (geschafft(zustand)) return tiefe;
         const k = schluessel(aufgabe, zustand);
         if (!gesehen.has(k)) {

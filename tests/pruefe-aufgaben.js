@@ -74,7 +74,7 @@ for (const s of STATIONEN) {
     // Sammeln: nichts doppelt belegt
     const gegnerFelder = (a.gegner || "").split(/\s+/).filter(Boolean).map((t) => t.slice(1));
     const belegt = [a.figur.feld, ...(a.sterne || []), ...(a.baeume || []), ...(a.steine || []), ...gegnerFelder,
-      ...(a.woelfe || []).flatMap((w) => (w.rundweg ? [w.weg[0]] : w.weg || [w.feld]))];
+      ...(a.woelfe || []).flatMap((w) => (w.rundweg || w.sammelt ? [w.weg[0]] : w.weg || [w.feld]))];
     for (const w of a.woelfe || []) if (w.rundweg) for (const f of w.weg)
       if ([...(a.sterne || []), ...(a.baeume || []), ...(a.steine || []), a.figur.feld].includes(f)) melde(s, i, a, `Rundweg über belegtes Feld ${f}`);
     const doppelt = belegt.filter((f, k) => belegt.indexOf(f) !== k);

@@ -219,7 +219,7 @@ export function zeigeAufgabe(app, opt) {
 
     (aufgabe.baeume || []).forEach((f) => stueck("🌳", f, "hindernis"));
     (aufgabe.steine || []).forEach((f) => stueck("🪨", f, "hindernis"));
-    (aufgabe.woelfe || []).forEach((w) => w.weg && !w.rundweg && stueck("🌲", w.weg[w.weg.length - 1], "hindernis wald"));
+    (aufgabe.woelfe || []).forEach((w) => w.weg && !w.rundweg && !w.sammelt && stueck("🌲", w.weg[w.weg.length - 1], "hindernis wald"));
     const sternEls = new Map(z.sterne.map((f) => [f, stueck("⭐", f, "stern")]));
     const wolfEls = (aufgabe.woelfe || []).map((w, wi) =>
       stueck(`${w.figur ? figurSvg(w.figur, "s") : '<span class="wolf-bild">🐺</span>'}${w.name ? `<span class="name">${w.name}</span>` : ""}`,
@@ -234,7 +234,8 @@ export function zeigeAufgabe(app, opt) {
       felderEl.querySelectorAll(".spur").forEach((el) => el.classList.remove("spur"));
       (aufgabe.woelfe || []).forEach((w, wi) => {
         if (!w.weg || z.woelfe[wi].gefangen) return;
-        const spur = w.rundweg ? w.weg.filter((f) => f !== z.woelfe[wi].feld) : w.weg.slice(z.woelfe[wi].i + 1, -1);
+        const spur = w.rundweg ? w.weg.filter((f) => f !== z.woelfe[wi].feld)
+          : w.sammelt ? w.weg.slice(z.woelfe[wi].i + 1) : w.weg.slice(z.woelfe[wi].i + 1, -1);
         spur.forEach((f) => feldEl(f).classList.add("spur"));
       });
       felderEl.querySelectorAll(".gefahr").forEach((el) => el.classList.remove("gefahr"));
@@ -309,6 +310,10 @@ export function zeigeAufgabe(app, opt) {
           wolfEls[e.wi].classList.remove("schlaeft");
           setzePos(wolfEls[e.wi], e.nach);
           await warte(420);
+        } else if (e.art === "gefressen") {
+          sternEls.get(e.feld)?.classList.add("gefressen");
+          klang("wolf");
+          await warte(300);
         } else if (e.art === "gegner-geschlagen") {
           gegnerEls[e.gi].classList.add("flieht");
           klang("fang");
@@ -329,6 +334,15 @@ export function zeigeAufgabe(app, opt) {
         sage("wolf", def.entwischt || "Hihi, zu langsam!", def.name);
         await warte(900);
         zeigeNochmal(`${def.name || "Der Wolf"} ist entwischt!`);
+        return;
+      }
+      if (z.gefressen) {
+        const wi = ereignisse.find((e) => e.art === "gefressen").wi;
+        const def = aufgabe.woelfe[wi];
+        sage("wolf", def.frisst || "Mjam! Lecker Stern!", def.name);
+        await warte(1200);
+        if (aufgabe.hinweis) sage("eichhoernchen", aufgabe.hinweis);
+        zeigeNochmal(`${def.name || "Der Wolf"} hat einen Stern gefressen!`);
         return;
       }
       if (geschafft(z)) {
