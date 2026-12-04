@@ -25,7 +25,9 @@ Das Konzept (Geschichte, Wölfe, Lernweg) steht im claude.ai-Projekt „Schach-L
 - `js/regeln.js` – Zugregeln, Aufgabenlogik, Löser für die beste Zugzahl (ohne DOM, testbar)
 - `js/stationen.js` – Inhalte: Geschichte, Stationen, Aufgaben (hier neue Aufgaben ergänzen)
 - `js/figuren.js` – Figuren als SVG
-- `js/sprache.js` – Vorlesen (Web Speech API, deutsche Gerätestimme)
+- `js/sprache.js` – Vorlesen: eigene Aufnahmen, sonst Gerätestimme (Web Speech API)
+- `js/aufnahmen.js` + `audio/` – eingesprochene, verfremdete Sätze (Satz muss exakt dem Text in `stationen.js` entsprechen)
+- `werkzeuge/stimme-verfremden.sh` – macht aus einer Aufnahme die Stimme von Ole, Flitz oder einem Wolf (ffmpeg + rubberband); Rohaufnahmen nicht ins Repo legen
 - `js/klang.js` – Töne (WebAudio)
 - `js/speicher.js` – Fortschritt in localStorage
 - `sw.js`, `manifest.webmanifest`, `icons/` – Offline und Home-Bildschirm

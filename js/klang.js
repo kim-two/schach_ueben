@@ -13,6 +13,11 @@ const TOENE = {
   sieg: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.3]],
 };
 
+/** Gemeinsamer Audio-Kontext (auch für die Sprach-Aufnahmen); null, solange nicht entsperrt */
+export function audioKontext() {
+  return ctx;
+}
+
 export function setzeToene(wert) {
   an = wert;
 }

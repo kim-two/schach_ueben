@@ -2,7 +2,7 @@
 //
 // WICHTIG: Bei jeder Veröffentlichung VERSION erhöhen (und CACHE_VERSION in sw.js),
 // sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 import { STATIONEN, KOMMENDE, GESCHICHTE } from "./stationen.js";
 import * as speicher from "./speicher.js";
@@ -72,8 +72,8 @@ function startBildschirm() {
     </div>
     <div class="version">Version ${VERSION}</div>`);
   el.querySelector('[data-aktion="los"]').addEventListener("click", () => {
-    entsperren();
     klangEntsperren();
+    entsperren();
     if (!daten.geschichteGesehen) geschichte();
     else karte();
   });
