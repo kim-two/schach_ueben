@@ -12,6 +12,32 @@ const FELD = /^[a-h][1-8]$/;
 let fehler = 0;
 const melde = (s, i, a, text) => { fehler++; console.log(`✗ ${s.id} ${i + 1} „${a.titel}“: ${text}`); };
 
+/** Prüft eine Eröffnungsfolge über alle erlaubten Verzweigungen. Gibt Fehlertexte und die Zahl der Wege zurück. */
+function pruefeFolge(a) {
+  const fehler = [];
+  let wege = 0;
+  const schritte = a.ziel.schritte;
+  (function weiter(pos, k, pfad) {
+    if (k >= schritte.length) { wege++; return; }
+    const st = schritte[k];
+    const moeglich = st.richtig.map((t) => zuege(pos).find((z) => zugText(z) === t)).filter(Boolean);
+    if (!moeglich.length) { fehler.push(`nach ${pfad.join(" ") || "Start"}: kein richtiger Zug ist erlaubt`); return; }
+    for (const z of moeglich) {
+      let p2 = ziehe(pos, z);
+      const t = zugText(z);
+      if (k < schritte.length - 1) {
+        const wunsch = st.antwort?.[t] ?? st.antwort?.["*"];
+        if (!wunsch) { fehler.push(`nach ${[...pfad, t].join(" ")}: keine Wolfsantwort`); continue; }
+        const w = [].concat(wunsch).map((x) => zuege(p2).find((m) => zugText(m) === x)).find(Boolean);
+        if (!w) { fehler.push(`nach ${[...pfad, t].join(" ")}: Wolfsantwort ${wunsch} nicht erlaubt`); continue; }
+        p2 = ziehe(p2, w);
+        weiter(p2, k + 1, [...pfad, t, zugText(w)]);
+      } else weiter(p2, k + 1, [...pfad, t]);
+    }
+  })(taktikStart(a), 0, []);
+  return { fehler, wege };
+}
+
 /** Spielt eine Taktik-Aufgabe wie im Spiel durch, ausgehend vom ersten Zug. */
 function spieleDurch(a, erster) {
   let pos = taktikStart(a);
@@ -45,6 +71,12 @@ for (const s of STATIONEN) {
     ].filter(Boolean);
     for (const f of alle) if (!FELD.test(f)) melde(s, i, a, `ungültiges Feld ${f}`);
 
+    if (a.art === "taktik" && a.ziel.art === "folge") {
+      const { fehler: f, wege } = pruefeFolge(a);
+      f.forEach((t) => melde(s, i, a, t));
+      if (!f.length) console.log(`✓ ${s.id} ${i + 1} „${a.titel}“: Eröffnungsfolge mit ${a.ziel.schritte.length} Schritt(en), ${wege} richtige(r) Weg(e)`);
+      return;
+    }
     if (a.art === "taktik") {
       const start = taktikStart(a);
       if (imSchach(start, "s")) melde(s, i, a, "Wolfskönig steht schon zu Beginn im Schach");

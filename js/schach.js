@@ -31,13 +31,29 @@ const SPRUNG = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [
 
 export const gegnerVon = (farbe) => (farbe === "w" ? "s" : "w");
 
-/** "Ke1 Dd1" → { e1: "wK", d1: "wD" } */
-export function stellung(weiss = "", schwarz = "", am = "w", hindernisse = []) {
+/** "Ke1 Dd1" → { e1: "wK", d1: "wD" }. rechte: Rochaderechte wie "KQkq" (K/Q weiß kurz/lang, k/q schwarz). */
+export function stellung(weiss = "", schwarz = "", am = "w", hindernisse = [], rechte = "") {
   const brett = {};
   for (const [farbe, text] of [["w", weiss], ["s", schwarz]])
     for (const t of text.split(/\s+/).filter(Boolean)) brett[t.slice(1)] = farbe + t[0];
   for (const f of hindernisse) brett[f] = "xX";
-  return { brett, am };
+  return { brett, am, rechte };
+}
+
+export const GRUNDSTELLUNG = {
+  weiss: "Ta1 Sb1 Lc1 Dd1 Ke1 Lf1 Sg1 Th1 Ba2 Bb2 Bc2 Bd2 Be2 Bf2 Bg2 Bh2",
+  schwarz: "Ta8 Sb8 Lc8 Dd8 Ke8 Lf8 Sg8 Th8 Ba7 Bb7 Bc7 Bd7 Be7 Bf7 Bg7 Bh7",
+};
+
+/** Stellung nach einer Zugfolge ab der Grundstellung, z. B. ["e2e4", "e7e5"] */
+export function nachZuegen(liste) {
+  let pos = stellung(GRUNDSTELLUNG.weiss, GRUNDSTELLUNG.schwarz, "w", [], "KQkq");
+  for (const t of liste) {
+    const z = zuege(pos).find((m) => zugText(m) === t);
+    if (!z) throw new Error(`Zug ${t} ist nicht erlaubt`);
+    pos = ziehe(pos, z);
+  }
+  return pos;
 }
 
 /** Felder, die die Figur auf feld f angreift (Gleiter bis einschließlich zur ersten besetzten Stelle). */
@@ -111,6 +127,7 @@ function pseudoZuege(pos) {
       const umwandlung = stein[1] === "B" && (ny === 7 || ny === 0);
       liste.push({ von, nach, stein, geschlagen: ziel || null, umwandlung });
     };
+    if (stein[1] === "K") rochaden(pos, von, liste);
     if (stein[1] === "B") {
       const [x, y] = xy(von);
       const vor = am === "w" ? 1 : -1;
@@ -131,12 +148,39 @@ function pseudoZuege(pos) {
   return liste;
 }
 
+/** Rochade: König zwei Felder Richtung Turm, Turm springt über ihn. Nur wenn beide noch nicht gezogen haben,
+ *  nichts dazwischen steht und der König nicht im Schach steht oder über ein angegriffenes Feld zieht. */
+function rochaden(pos, von, liste) {
+  const r = pos.rechte || "";
+  const am = pos.am;
+  const reihe = am === "w" ? "1" : "8";
+  if (von !== "e" + reihe) return;
+  const feind = gegnerVon(am);
+  const frei = (fs) => fs.every((f) => !pos.brett[f + reihe]);
+  const sicher = (fs) => fs.every((f) => !angegriffen(pos.brett, f + reihe, feind));
+  if (r.includes(am === "w" ? "K" : "k") && pos.brett["h" + reihe] === am + "T" && frei(["f", "g"]) && sicher(["e", "f", "g"]))
+    liste.push({ von, nach: "g" + reihe, stein: am + "K", geschlagen: null, rochade: { von: "h" + reihe, nach: "f" + reihe } });
+  if (r.includes(am === "w" ? "Q" : "q") && pos.brett["a" + reihe] === am + "T" && frei(["b", "c", "d"]) && sicher(["e", "d", "c"]))
+    liste.push({ von, nach: "c" + reihe, stein: am + "K", geschlagen: null, rochade: { von: "a" + reihe, nach: "d" + reihe } });
+}
+
 export function ziehe(pos, zug) {
   const brett = { ...pos.brett };
   delete brett[zug.von];
   brett[zug.nach] = zug.umwandlung ? zug.stein[0] + "D" : zug.stein;
-  return { brett, am: gegnerVon(pos.am) };
+  if (zug.rochade) {
+    delete brett[zug.rochade.von];
+    brett[zug.rochade.nach] = zug.stein[0] + "T";
+  }
+  let rechte = pos.rechte || "";
+  if (rechte) {
+    const weg = { e1: "KQ", h1: "K", a1: "Q", e8: "kq", h8: "k", a8: "q" };
+    for (const f of [zug.von, zug.nach]) for (const c of weg[f] || "") rechte = rechte.replace(c, "");
+  }
+  return { brett, am: gegnerVon(pos.am), rechte };
 }
+
+export const istPatt = (pos) => !zuege(pos).length && !imSchach(pos) && !!koenigFeld(pos.brett, pos.am);
 
 /** Legale Züge der Seite am Zug (eigener König darf nicht im Schach stehen bleiben). */
 export function zuege(pos) {
@@ -218,12 +262,14 @@ function ruhe(pos, alpha, beta, liste, tiefe) {
 // zuege: wie viele eigene Züge das Kind hat (1 oder 2)
 
 export function taktikStart(aufgabe) {
+  if (aufgabe.vorher) return nachZuegen(aufgabe.vorher);
   const s = aufgabe.stellung;
-  return stellung(s.weiss, s.schwarz, "w", [...(aufgabe.baeume || []), ...(aufgabe.steine || [])]);
+  return stellung(s.weiss, s.schwarz, "w", [...(aufgabe.baeume || []), ...(aufgabe.steine || [])], aufgabe.rochade || "");
 }
 
 export function zielwert(aufgabe, start) {
   const z = aufgabe.ziel;
+  if (z.art === "folge") return null;
   if (z.art === "matt") return MATT;
   if (z.art === "gewinn") return material(start.brett) + z.mindestens;
   return material(start.brett); // sicher: nichts verlieren
@@ -272,6 +318,7 @@ function vergleiche(a, b) {
 
 /** Alle weißen Züge, die das Ziel erfüllen (für Tests und Hinweise). */
 export function loesungen(aufgabe) {
+  if (aufgabe.ziel.art === "folge") return aufgabe.ziel.schritte[0].richtig.map((t) => zuege(taktikStart(aufgabe)).find((z) => zugText(z) === t));
   const start = taktikStart(aufgabe);
   const ziel = zielwert(aufgabe, start);
   return zuege(start).filter(

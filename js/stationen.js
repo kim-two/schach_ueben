@@ -20,7 +20,7 @@
 //  Antippen-Aufgaben können ebenfalls eine stellung zeigen.
 
 import { reihe, linie, diagonaleZwischen, xy, feld, imBrett } from "./regeln.js";
-import { stellung, angriffeVon, angreifer, angegriffen, koenigFeld } from "./schach.js";
+import { stellung, angriffeVon, angreifer, angegriffen, koenigFeld, zuege, GRUNDSTELLUNG } from "./schach.js";
 
 const ohne = (liste, f) => liste.filter((x) => x !== f);
 
@@ -50,6 +50,11 @@ function freibauern(weiss, schwarz) {
     const [x, y] = xy(f);
     return !schwarzeBauern.some(([bx, by]) => Math.abs(bx - x) <= 1 && by > y);
   });
+}
+/** Felder, auf die der Wolfskönig fliehen kann */
+function fluchtfelder(weiss, schwarz) {
+  const pos = stellung(weiss, schwarz, "s");
+  return zuege(pos).filter((z) => z.stein === "sK").map((z) => z.nach);
 }
 /** Wolfsfiguren, die dem weißen König Schach geben */
 function schachGeber(weiss, schwarz) {
@@ -617,17 +622,17 @@ export const STATIONEN = [
       {
         art: "taktik",
         titel: "Wie man zählt",
-        stellung: { weiss: "Kg1 Dd1 Td2", schwarz: "Kg8 Ld5 Tc5" },
-        ziel: { art: "gewinn", mindestens: 3 },
+        stellung: { weiss: "Kg1 Lb3 Td1 Dh1", schwarz: "Kg8 Td5 Lf7" },
+        ziel: { art: "gewinn", mindestens: 5 },
         zuege: 1,
-        auftrag: "Ziel: Gewinne den Wolfsläufer!",
+        auftrag: "Ziel: Gewinne den Wolfsturm, so viel wie möglich!",
         texte: [
-          { wer: "eule", text: "Der Wolfsläufer wird von deinem Turm und deiner Dame angegriffen. Beschützt wird er nur von einem Wolfsturm." },
-          { wer: "eule", text: "Zähle: Zwei Angreifer gegen einen Beschützer. Dann schlägt man zuerst mit der Figur, die weniger wert ist!" },
-          { wer: "eichhoernchen", text: "Mit welcher Figur schlägst du zuerst?" },
+          { wer: "eule", text: "Der Wolfsturm wird von drei deiner Figuren angegriffen: von Läufer, Turm und Dame. Beschützt wird er vom Wolfsläufer." },
+          { wer: "eule", text: "Wer zuerst schlägt, wird danach vom Wolfsläufer geschlagen. Darum zählt man: Schlag zuerst mit der Figur, die am wenigsten wert ist!" },
+          { wer: "eichhoernchen", text: "Läufer 3, Turm 5, Dame 9. Mit welcher Figur schlägst du zuerst?" },
         ],
-        hinweis: "Schlägt zuerst deine Dame, schnappt sich der Wolfsturm die Dame. Nimm lieber zuerst den Turm!",
-        lob: { wer: "eule", text: "Richtig gezählt! Schlägt der Wolfsturm zurück, schlägt deine Dame ihn. Du gewinnst so oder so." },
+        hinweis: "Zähle nochmal: Der Wolfsläufer schlägt die Figur, die zuerst geschlagen hat. Nimm die Figur, die am wenigsten wert ist!",
+        lob: { wer: "eule", text: "Richtig gezählt! Schlägt der Wolfsläufer deinen Läufer, schlägst du zurück. Du gewinnst so oder so am meisten." },
       },
       {
         art: "taktik",
@@ -999,10 +1004,278 @@ export const STATIONEN = [
       },
     ],
   },
+
+  {
+    id: "matt",
+    name: "Schach und Matt",
+    icon: "koenig",
+    wolf: "Schlauberger",
+    abschluss: [
+      { wer: "wolf", name: "Schlauberger", text: "Was? Du bist auf meine Falle nicht reingefallen? Du bist ja noch schlauer als ich!" },
+      { wer: "eule", text: "Großartig! Jetzt kannst du Schachmatt setzen. Zum Schluss lernst du noch, wie man eine Partie richtig beginnt." },
+    ],
+    aufgaben: [
+      {
+        art: "antippen",
+        titel: "Fluchtfelder",
+        stellung: { weiss: "Kc1 Tf1 Lb1", schwarz: "Ke5" },
+        ziele: fluchtfelder("Kc1 Tf1 Lb1", "Ke5"),
+        texte: [
+          { wer: "eule", text: "Um einen König matt zu setzen, musst du wissen, wohin er fliehen kann. Das sind seine Fluchtfelder." },
+          { wer: "eichhoernchen", text: "Tippe alle Felder an, auf die der Wolfskönig noch ziehen darf!" },
+        ],
+        hinweis: "Auf dieses Feld darf der Wolfskönig nicht. Es wird von deinem Turm oder Läufer angegriffen.",
+        lob: { wer: "eule", text: "Genau! Je weniger Fluchtfelder ein König hat, desto leichter wird das Matt." },
+      },
+      {
+        art: "taktik",
+        titel: "Grundreihenmatt",
+        stellung: { weiss: "Kg1 Ta1 Bf2 Bg2 Bh2", schwarz: "Kg8 Bf7 Bg7 Bh7" },
+        ziel: { art: "matt" },
+        zuege: 1,
+        texte: [
+          { wer: "eule", text: "Der Wolfskönig steht ganz hinten. Seine eigenen Bauern versperren ihm den Weg nach vorn." },
+          { wer: "eichhoernchen", text: "Setz ihn mit einem Zug matt!" },
+        ],
+        hinweis: "Der Wolfskönig kann noch fliehen. Greif ihn auf seiner hintersten Reihe an!",
+        lob: { wer: "eule", text: "Grundreihenmatt! Darum lässt man seinem König immer ein Fluchtloch." },
+      },
+      {
+        art: "taktik",
+        titel: "Kussmatt",
+        stellung: { weiss: "Ke6 Dh4", schwarz: "Ke8" },
+        ziel: { art: "matt" },
+        zuege: 1,
+        texte: [
+          { wer: "eule", text: "Beim Kussmatt steht deine Dame direkt vor dem Wolfskönig, ganz nah, wie für einen Kuss. Dein König beschützt sie." },
+          { wer: "eichhoernchen", text: "Setz den Wolfskönig matt!" },
+        ],
+        hinweis: "Das ist kein Matt. Wo kann deine Dame stehen, beschützt von deinem König?",
+        lob: { wer: "eule", text: "Schachmatt! Dame und König haben zusammengearbeitet." },
+      },
+      {
+        art: "taktik",
+        titel: "Dame und Läufer",
+        stellung: { weiss: "Kg1 Dh5 Ld3", schwarz: "Kg8 Tf8 Bf7 Bg7" },
+        ziel: { art: "matt" },
+        zuege: 1,
+        texte: [
+          { wer: "eule", text: "Dein Läufer zielt genau auf das Feld vor dem Wolfskönig. Dort kann die Dame hin, und der Läufer beschützt sie." },
+          { wer: "eichhoernchen", text: "Finde das Matt!" },
+        ],
+        hinweis: "Das ist kein Matt. Schau, welches Feld dein Läufer beschützt!",
+        lob: { wer: "eule", text: "Schachmatt! Dame und Läufer sind ein starkes Team." },
+      },
+      {
+        art: "taktik",
+        titel: "Die Turmwalze",
+        stellung: { weiss: "Ka1 Ta6 Tb5", schwarz: "Ke7" },
+        ziel: { art: "matt" },
+        zuege: 2,
+        auftrag: "Ziel: Schachmatt in 2 Zügen!",
+        texte: [
+          { wer: "eule", text: "Zwei Türme können einen König Reihe für Reihe an den Rand schieben, wie eine Walze." },
+          { wer: "eichhoernchen", text: "Ein Turm sperrt eine Reihe, der andere gibt Schach. Du hast zwei Züge!" },
+        ],
+        hinweis: "Der Wolfskönig ist entwischt. Schieb ihn mit Schach immer weiter nach hinten!",
+        danach: { wer: "eichhoernchen", text: "Er musste nach hinten. Jetzt mach den Deckel drauf!" },
+        lob: { wer: "eule", text: "Die Turmwalze! Zwei Türme, und der König hatte keine Chance." },
+      },
+      {
+        art: "taktik",
+        titel: "Vorsicht, Patt!",
+        stellung: { weiss: "Kb6 Dc5", schwarz: "Ka8" },
+        ziel: { art: "matt" },
+        zuege: 1,
+        texte: [
+          { wer: "eule", text: "Aufgepasst! Wenn der Wolfskönig nicht im Schach steht, aber auch nicht mehr ziehen kann, heißt das Patt. Dann ist das Spiel unentschieden!" },
+          { wer: "eichhoernchen", text: "Setz den Wolfskönig matt, aber mach kein Patt!" },
+        ],
+        hinweis: "Du musst Schach geben, und er darf nicht fliehen können.",
+        lob: { wer: "eule", text: "Matt und kein Patt! Gib immer Schach, wenn du ihn ganz einsperrst." },
+      },
+      {
+        art: "taktik",
+        titel: "Schlauberger",
+        stellung: { weiss: "Kg1 Te1 Te2 Lc3 Bf2 Bg2 Bh2", schwarz: "Kg8 Td8 Bf7 Bg7 Bh7 Da5" },
+        namen: { g8: "Schlauberger" },
+        ziel: { art: "matt" },
+        zuege: 2,
+        auftrag: "Ziel: Schachmatt in 2 Zügen!",
+        texte: [
+          { wer: "wolf", name: "Schlauberger", text: "Hehe, ich bin Schlauberger! Schau mal, meine Dame steht ganz allein da. Nimm sie dir doch!" },
+          { wer: "eule", text: "Vorsicht, das ist eine Falle! Schlauberger will dich ablenken. Gibt es etwas Besseres als die Dame?" },
+          { wer: "eichhoernchen", text: "Du hast zwei Türme auf der offenen Linie. Setz Schlauberger in zwei Zügen matt!" },
+        ],
+        hinweis: "Die Dame war nur ein Köder. Tipp: Gib mit einem Turm Schach auf der hintersten Reihe, auch wenn er geschlagen wird!",
+        danach: { wer: "wolf", name: "Schlauberger", text: "Ha! Ich hab deinen Turm geschnappt!" },
+        lob: { wer: "eule", text: "Super! Der erste Turm war ein Opfer, und der zweite hat Matt gesetzt. Matt ist immer wichtiger als eine Dame!" },
+      },
+    ],
+  },
+
+  {
+    id: "eroeffnung",
+    name: "Die Eröffnung",
+    icon: "springer",
+    wolf: "Graubart",
+    abschluss: [
+      { wer: "wolf", name: "Graubart", text: "Hm, hm. Du spielst die Eröffnung wie ein alter Meister. Ich bin beeindruckt." },
+      { wer: "eule", text: "Fantastisch! Du kennst jetzt alle Figuren, Taktiken, Mattbilder und die Eröffnung. Jetzt bist du bereit für den Ober-Wolf!" },
+    ],
+    aufgaben: [
+      {
+        art: "antippen",
+        titel: "Die Grundstellung",
+        stellung: GRUNDSTELLUNG,
+        ziele: ["d1", "e1"],
+        texte: [
+          { wer: "eule", text: "So beginnt jede Schachpartie. In den Ecken stehen die Türme, daneben die Springer, dann die Läufer. In der Mitte stehen Dame und König, und davor alle Bauern." },
+          { wer: "eule", text: "Ein Trick zum Merken: Die Dame steht immer auf ihrer eigenen Farbe. Die weiße Dame auf einem hellen Feld." },
+          { wer: "eichhoernchen", text: "Tippe deine Dame und deinen König an!" },
+        ],
+        hinweis: "Das ist nicht deine Dame oder dein König. Sie stehen in der Mitte der hintersten Reihe.",
+      },
+      {
+        art: "taktik",
+        titel: "Ab in die Mitte",
+        vorher: [],
+        ziel: { art: "folge", schritte: [{ richtig: ["e2e4", "d2d4"], falsch: {
+          "f2f3": "Lieber nicht! Dieser Bauer beschützt deinen König.",
+          "g2g4": "Lieber nicht! Dieser Bauer beschützt deinen König.",
+          "a2a4": "Am Rand passiert nicht viel. Die Mitte ist viel wichtiger!",
+          "h2h4": "Am Rand passiert nicht viel. Die Mitte ist viel wichtiger!",
+        } }] },
+        auftrag: "Ziel: Ein guter erster Zug!",
+        texte: [
+          { wer: "eule", text: "Die erste Regel der Eröffnung: Kämpfe um die Mitte! Die vier Felder in der Mitte des Brettes sind die wichtigsten." },
+          { wer: "eichhoernchen", text: "Zieh einen Bauern in die Mitte, am besten gleich zwei Felder weit!" },
+        ],
+        hinweis: "Das ist kein Bauer in der Mitte. Nimm einen der beiden Bauern vor Dame oder König!",
+        lob: { wer: "eule", text: "Prima! Der Bauer in der Mitte macht Platz für Dame und Läufer." },
+      },
+      {
+        art: "taktik",
+        titel: "Springer raus",
+        vorher: ["e2e4", "e7e5"],
+        ziel: { art: "folge", schritte: [{ richtig: ["g1f3", "b1c3"], falsch: {
+          "g1h3": "Ein Springer am Rand bringt Kummer und Schand! In der Mitte ist er viel stärker.",
+          "b1a3": "Ein Springer am Rand bringt Kummer und Schand! In der Mitte ist er viel stärker.",
+          "d1h5": "Die Dame ist zu wertvoll, um so früh rauszukommen. Erst die Springer und Läufer!",
+          "d1f3": "Die Dame ist zu wertvoll, um so früh rauszukommen. Erst die Springer und Läufer!",
+          "d1g4": "Die Dame ist zu wertvoll, um so früh rauszukommen. Erst die Springer und Läufer!",
+        } }] },
+        auftrag: "Ziel: Bring einen Springer ins Spiel!",
+        texte: [
+          { wer: "eule", text: "Die zweite Regel: Hol deine Figuren aus der Ecke! Das nennt man entwickeln. Springer und Läufer zuerst." },
+          { wer: "eichhoernchen", text: "Bring einen Springer ins Spiel, Richtung Mitte!" },
+        ],
+        hinweis: "Zieh lieber einen Springer, und zwar in Richtung Mitte.",
+        lob: { wer: "eule", text: "Sehr gut! Von dort schaut der Springer auf die Mitte." },
+      },
+      {
+        art: "taktik",
+        titel: "Läufer raus",
+        vorher: ["e2e4", "e7e5", "g1f3", "b8c6"],
+        ziel: { art: "folge", schritte: [{ richtig: ["f1c4", "f1b5"], falsch: {
+          "f1e2": "Erlaubt, aber dort ist der Läufer etwas schüchtern. Such ein Feld, von dem aus er mehr angreift!",
+          "f1d3": "Lieber nicht: Dort versperrt der Läufer den Bauern vor deiner Dame.",
+        } }] },
+        auftrag: "Ziel: Bring einen Läufer ins Spiel!",
+        texte: [
+          { wer: "eule", text: "Jetzt ist der Läufer dran. Am besten zielt er auf die Seite des Wolfskönigs." },
+          { wer: "eichhoernchen", text: "Bring deinen Läufer auf ein starkes Feld!" },
+        ],
+        hinweis: "Zieh den Läufer, der schon frei ist, auf ein Feld, von dem aus er weit schaut.",
+        lob: { wer: "eule", text: "Toll! Jetzt ist zwischen deinem König und dem Turm alles frei. Das brauchst du gleich." },
+      },
+      {
+        art: "taktik",
+        titel: "Die Rochade",
+        vorher: ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5"],
+        ziel: { art: "folge", schritte: [{ richtig: ["e1g1"] }] },
+        auftrag: "Ziel: Bring deinen König in Sicherheit!",
+        texte: [
+          { wer: "eule", text: "Die dritte Regel: Bring deinen König in Sicherheit! Dafür gibt es einen Spezialzug, die Rochade." },
+          { wer: "eule", text: "Der König geht zwei Felder zur Seite zum Turm, und der Turm springt über ihn drüber. Das geht nur, wenn beide noch nie gezogen haben und nichts dazwischen steht." },
+          { wer: "eichhoernchen", text: "Tippe deinen König an und zieh ihn zwei Felder nach rechts!" },
+        ],
+        hinweis: "Tippe den König an. Er darf jetzt zwei Felder nach rechts, das ist die Rochade.",
+        lob: { wer: "eule", text: "Rochade! Dein König sitzt jetzt sicher in der Ecke, und der Turm ist bereit zum Kämpfen." },
+      },
+      {
+        art: "taktik",
+        titel: "Das Schäfermatt",
+        vorher: ["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6"],
+        ziel: { art: "matt" },
+        zuege: 1,
+        texte: [
+          { wer: "eule", text: "Es gibt einen berühmten Trick, das Schäfermatt. Dame und Läufer greifen zusammen ein schwaches Feld an, gleich neben dem König." },
+          { wer: "eichhoernchen", text: "Der Wolf hat nicht aufgepasst. Setz ihn sofort matt!" },
+        ],
+        hinweis: "Das ist kein Matt. Dame und Läufer zielen beide auf dasselbe Feld neben dem Wolfskönig.",
+        lob: { wer: "eule", text: "Schäfermatt! Das klappt nur, wenn der Gegner nicht aufpasst. Darum musst du es selbst immer verhindern." },
+      },
+      {
+        art: "taktik",
+        titel: "Schäfermatt verhindern",
+        vorher: ["e2e4", "e7e5", "f1c4", "f8c5", "b1c3", "d8h4"],
+        ziel: { art: "sicher" },
+        zuege: 1,
+        auftrag: "Ziel: Verhindere das Matt!",
+        texte: [
+          { wer: "eichhoernchen", text: "Oh nein! Jetzt versucht der Wolf das Schäfermatt bei dir!" },
+          { wer: "eule", text: "Wolfsdame und Wolfsläufer zielen beide auf das Feld neben deinem König. Beschütze es oder vertreibe die Dame!" },
+        ],
+        hinweis: "Jetzt kann der Wolf dich matt setzen. Schau, welches Feld neben deinem König Dame und Läufer angreifen!",
+        lob: { wer: "eule", text: "Gerettet! Wer die Züge des Gegners beachtet, fällt auf das Schäfermatt nicht herein." },
+      },
+      {
+        art: "taktik",
+        titel: "Graubart",
+        vorher: [],
+        ziel: {
+          art: "folge",
+          schritte: [
+            {
+              richtig: ["e2e4"],
+              hinweis: "Fang mit dem Bauern vor deinem König an. Zwei Felder nach vorn in die Mitte!",
+              antwort: { "*": "e7e5" },
+            },
+            {
+              text: { wer: "eichhoernchen", text: "Jetzt den Springer auf der Königsseite raus, in Richtung Mitte!" },
+              richtig: ["g1f3"],
+              hinweis: "Nimm den Springer, der neben deinem König steht, und spring Richtung Mitte.",
+              antwort: { "*": "b8c6" },
+            },
+            {
+              text: { wer: "eichhoernchen", text: "Jetzt der Läufer! Er muss raus, damit dein König rochieren kann." },
+              richtig: ["f1c4", "f1b5", "f1e2", "f1d3"],
+              falsch: { "f1a6": "Dort kann ihn ein Wolfsbauer schlagen!" },
+              hinweis: "Zieh den Läufer, der neben deinem König steht.",
+              antwort: { "*": ["f8c5", "g8f6"] },
+            },
+            {
+              text: { wer: "eichhoernchen", text: "Und zum Schluss: König in Sicherheit!" },
+              richtig: ["e1g1"],
+              hinweis: "Jetzt ist der Weg frei für die Rochade. Zieh den König zwei Felder nach rechts!",
+            },
+          ],
+        },
+        auftrag: "Ziel: Spiel eine ganze Eröffnung!",
+        texte: [
+          { wer: "wolf", name: "Graubart", text: "Soso. Ich bin Graubart, der älteste Wolf im Rudel. Ich kenne jede Eröffnung. Mal sehen, ob du die Regeln kennst." },
+          { wer: "eule", text: "Denk an die drei Regeln: Mitte, Figuren entwickeln, König in Sicherheit!" },
+          { wer: "eichhoernchen", text: "Fang mit einem Bauern in der Mitte an!" },
+        ],
+        hinweis: "Das passt gerade nicht. Denk an die drei Regeln der Eröffnung!",
+        lob: { wer: "eule", text: "Perfekt gespielt! Mitte, Springer, Läufer, Rochade. Genau so beginnt ein Meister." },
+      },
+    ],
+  },
 ];
 
 /** Stationen, die noch kommen – auf der Karte als „bald“ zu sehen */
 export const KOMMENDE = [
-  { name: "Schach und Matt", wolf: "Schlauberger" },
   { name: "Sonderregeln" },
 ];

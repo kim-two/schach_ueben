@@ -8,7 +8,7 @@ import {
 import { figurSvg } from "./figuren.js";
 import {
   stellung as baueStellung, taktikStart, zuege as legaleZuege, ziehe as schachZug, angriffeVon,
-  zielwert, zugErfuellt, erreicht, wolfsAntwort, imSchach, koenigFeld, grundFuerVerbot, FIGUR_WORT, alleAngriffe,
+  zielwert, zugErfuellt, erreicht, wolfsAntwort, imSchach, koenigFeld, grundFuerVerbot, FIGUR_WORT, alleAngriffe, istPatt, zugText,
 } from "./schach.js";
 import { sprich, stoppe } from "./sprache.js";
 import { klang } from "./klang.js";
@@ -378,15 +378,19 @@ export function zeigeAufgabe(app, opt) {
     let fehler = 0;
     let els = new Map();
 
+    const folge = aufgabe.ziel.art === "folge";
+    let schritt = 0;
     const zielText = aufgabe.auftrag ||
-      (aufgabe.ziel.art === "matt" ? `Ziel: Schachmatt${aufgabe.zuege > 1 ? ` in ${aufgabe.zuege} Zügen` : ""}`
+      (folge ? "Ziel: Finde einen guten Zug!" :
+      aufgabe.ziel.art === "matt" ? `Ziel: Schachmatt${aufgabe.zuege > 1 ? ` in ${aufgabe.zuege} Zügen` : ""}`
         : aufgabe.ziel.art === "sicher" ? "Ziel: Nichts verlieren!" : "Ziel: Gewinne eine Figur!");
 
-    function aufbauen() {
+    function aufbauen(quelle = start) {
       ebene.innerHTML = "";
       els = new Map();
       bereich.querySelector(".brett-hinweis")?.remove();
-      pos = { brett: { ...start.brett }, am: "w" };
+      pos = { brett: { ...quelle.brett }, am: "w", rechte: quelle.rechte || "" };
+      if (quelle === start) schritt = 0;
       rest = aufgabe.zuege || 1;
       auswahl = null;
       gesperrt = false;
@@ -434,6 +438,12 @@ export function zeigeAufgabe(app, opt) {
       els.delete(zug.von);
       els.set(zug.nach, el);
       setzePos(el, zug.nach);
+      if (zug.rochade) {
+        const turm = els.get(zug.rochade.von);
+        els.delete(zug.rochade.von);
+        els.set(zug.rochade.nach, turm);
+        setTimeout(() => setzePos(turm, zug.rochade.nach), 150);
+      }
       if (zug.umwandlung) el.innerHTML = figurSvg("D", zug.stein[0]);
       klang(opfer ? "fang" : "zug");
       pos = schachZug(pos, zug);
@@ -481,6 +491,7 @@ export function zeigeAufgabe(app, opt) {
 
       gesperrt = true;
       const vorher = pos;
+      if (folge) return folgeZug(zug, vorher);
       const richtig = (!ersterZug || !aufgabe.mitFigur || zug.stein[1] === aufgabe.mitFigur) && zugErfuellt(vorher, zug, ziel, rest);
       ersterZug = false;
       auswahl = null;
@@ -494,7 +505,9 @@ export function zeigeAufgabe(app, opt) {
         zeigeStatus();
         const antwort = wolfsAntwort(pos, rest - 1);
         let text = aufgabe.hinweis || "Das hat leider nicht geklappt.";
-        if (antwort) {
+        if (istPatt(pos)) {
+          text = "Patt! Der Wolfskönig steht nicht im Schach, kann aber nicht mehr ziehen. Das ist unentschieden! " + text;
+        } else if (antwort) {
           await warte(300);
           const opfer = antwort.geschlagen;
           await bewege(antwort);
@@ -545,6 +558,48 @@ export function zeigeAufgabe(app, opt) {
       setTimeout(() => felder.forEach((g) => feldEl(g)?.classList.remove("bedroht")), 2500);
       sage("eichhoernchen", "Die roten Kreise zeigen, welche Felder die Wölfe angreifen.");
     });
+
+    // Eröffnungsfolge: Schritt für Schritt, der Wolf antwortet mit festen Zügen
+    async function folgeZug(zug, vorher) {
+      const st = aufgabe.ziel.schritte[schritt];
+      auswahl = null;
+      markiere();
+      await bewege(zug);
+      markiere();
+      if (!aktiv) return;
+      const t = zugText(zug);
+      if (!st.richtig.includes(t)) {
+        fehler++;
+        zeigeStatus();
+        klang("falsch");
+        sage("eichhoernchen", (st.falsch && st.falsch[t]) || st.hinweis || aufgabe.hinweis || "Das ist hier kein guter Zug. Versuch einen anderen!");
+        await warte(1600);
+        if (!aktiv) return;
+        aufbauen(vorher);
+        gesperrt = false;
+        return;
+      }
+      klang("gut");
+      if (st.lob) sage(st.lob.wer, st.lob.text, st.lob.name);
+      schritt++;
+      if (schritt >= aufgabe.ziel.schritte.length) {
+        await warte(st.lob ? 1600 : 700);
+        beenden(sterneFuerFehler(fehler), { fehler });
+        return;
+      }
+      // Antwort des Wolfs: für diesen Zug oder "*" (für alle); bei einer Liste der erste erlaubte Zug
+      const wunsch = st.antwort?.[t] ?? st.antwort?.["*"];
+      if (wunsch) {
+        await warte(st.lob ? 1600 : 500);
+        const liste = [].concat(wunsch);
+        const antwort = liste.map((w) => legaleZuege(pos).find((z) => zugText(z) === w)).find(Boolean);
+        if (antwort) await bewege(antwort);
+        markiere();
+      }
+      const naechster = aufgabe.ziel.schritte[schritt];
+      if (naechster.text) sage(naechster.text.wer, naechster.text.text, naechster.text.name);
+      gesperrt = false;
+    }
 
     neustartIntern = () => {
       aufbauen();
