@@ -59,7 +59,6 @@ export const AUFMUNTERN_FLITZ = [
   "Oh, oh, oh! Noch ein Versuch, ja? Bitte, bitte!",
   "Mist, Mist, Mist! Aber du schaffst das, ich weiß es!",
   "Uiii, das war daneben! Komm, gleich nochmal!",
-  "Mein Schwanz zittert vor Aufregung! Probier's nochmal!",
   "Ach, menno! So knapp! Auf geht's!",
   "Ich drück dir alle vier Pfoten! Nochmal!",
   "Huch! Da bin ich ja fast vom Baum gefallen!",
