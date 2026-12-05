@@ -71,15 +71,28 @@ export const AUFMUNTERN_FLITZ = [
 ];
 
 let letzter = "";
+let vorgemerkt = null;
 
-/** Ein zufälliger Spruch von Ole oder Flitz, nie zweimal hintereinander derselbe. Gibt { wer, text } zurück. */
-export function zufallsSpruch() {
+function waehle() {
   let wer, text;
   do {
     wer = Math.random() < 0.5 ? "eule" : "eichhoernchen";
     const liste = wer === "eule" ? AUFMUNTERN : AUFMUNTERN_FLITZ;
     text = liste[Math.floor(Math.random() * liste.length)];
   } while (text === letzter);
-  letzter = text;
   return { wer, text };
+}
+
+/** Der Spruch, der als Nächstes kommt (zum Vorladen der Aufnahme) */
+export function naechsterSpruch() {
+  if (!vorgemerkt) vorgemerkt = waehle();
+  return vorgemerkt;
+}
+
+/** Ein zufälliger Spruch von Ole oder Flitz, nie zweimal hintereinander derselbe. Gibt { wer, text } zurück. */
+export function zufallsSpruch() {
+  const s = naechsterSpruch();
+  vorgemerkt = null;
+  letzter = s.text;
+  return s;
 }

@@ -2,7 +2,7 @@
 //
 // WICHTIG: Bei jeder Veröffentlichung VERSION erhöhen (und CACHE_VERSION in sw.js),
 // sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
-export const VERSION = "0.10.0";
+export const VERSION = "0.10.1";
 
 import { STATIONEN, KOMMENDE, GESCHICHTE } from "./stationen.js";
 import * as speicher from "./speicher.js";
@@ -206,17 +206,18 @@ function stationWaehlen(si) {
 }
 
 // ---------- Spielen ----------
-function spiele(si, ai) {
+function spiele(si, ai, neustart = false) {
   const s = STATIONEN[si];
-  if (aufraeumen) aufraeumen();
-  stoppe();
+  if (aufraeumen) aufraeumen(neustart);
+  if (!neustart) stoppe();
   aufraeumen = zeigeAufgabe(app, {
+    neustart,
     aufgabe: s.aufgaben[ai],
     station: s,
     nummer: ai + 1,
     anzahl: s.aufgaben.length,
     beiZurueck: () => karte(),
-    beiNeustart: () => spiele(si, ai),
+    beiNeustart: () => spiele(si, ai, true),
     beiFertig: (sterne, info) => ergebnis(si, ai, sterne, info),
   });
 }

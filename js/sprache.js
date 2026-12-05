@@ -141,16 +141,21 @@ async function naechstes() {
   laeuft = true;
   const meine = runde;
   const url = AUFNAHMEN[eintrag.text];
+  const gestartet = () => eintrag.beimStart?.();
   const ctx = audioKontext();
   if (url && ctx) {
     try {
       const [buf, wach] = await Promise.all([ladeAufnahme(url), wachAuf(ctx)]);
       if (meine !== runde) return;
-      if (wach) return spieleAufnahme(ctx, buf, meine);
+      if (wach) {
+        gestartet();
+        return spieleAufnahme(ctx, buf, meine);
+      }
     } catch {
       if (meine !== runde) return;
     }
   }
+  gestartet();
   geraeteStimme(eintrag, meine);
 }
 
@@ -237,10 +242,23 @@ export function stoppe() {
   }
 }
 
-/** Liest einen Text vor. anhaengen=true: nach dem aktuellen Text, sonst sofort. */
-export function sprich(text, wer = "erzaehler", anhaengen = false) {
-  if (!an || !text) return;
+let stummBis = 0;
+/**
+ * Liest einen Text vor. anhaengen=true: nach dem aktuellen Text, sonst sofort.
+ * beimStart: wird aufgerufen, sobald dieser Text zu hören ist (z. B. um ihn dann erst anzuzeigen).
+ */
+export function sprich(text, wer = "erzaehler", anhaengen = false, beimStart = null) {
+  if (!text) return;
+  if (!an) {
+    // Ohne Vorlesen trotzdem in sinnvollem Abstand nacheinander anzeigen
+    // (angehängte Texte erscheinen nach einer kurzen Lesepause)
+    const jetzt = Date.now();
+    const zeigenUm = anhaengen ? Math.max(jetzt, stummBis) : jetzt;
+    stummBis = zeigenUm + 2200;
+    if (beimStart) setTimeout(beimStart, zeigenUm - jetzt);
+    return;
+  }
   if (!anhaengen) stoppe();
-  schlange.push({ text, wer });
+  schlange.push({ text, wer, beimStart });
   if (!laeuft) naechstes();
 }

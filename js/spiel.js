@@ -12,7 +12,7 @@ import {
 } from "./schach.js";
 import { sprich, stoppe, vorladen } from "./sprache.js";
 import { klang } from "./klang.js";
-import { zufallsSpruch } from "./sprueche.js";
+import { zufallsSpruch, naechsterSpruch } from "./sprueche.js";
 
 export const SPRECHER = {
   eule: { bild: "🦉", name: "Ole" },
@@ -28,6 +28,8 @@ const warte = (ms) => new Promise((r) => setTimeout(r, ms));
  * opt: { aufgabe, station, nummer, anzahl, beiFertig(sterne, info), beiZurueck(), beiNeustart() }
  * Gibt eine Aufräum-Funktion zurück.
  */
+const fehlerSpeicher = new WeakMap();
+
 export function zeigeAufgabe(app, opt) {
   const { aufgabe, station, nummer, anzahl } = opt;
   let aktiv = true;
@@ -138,19 +140,36 @@ export function zeigeAufgabe(app, opt) {
   function sage(wer, text, name) {
     zeigeText({ wer, text, name });
   }
-  /** Nach einem Fehler: Ole oder Flitz muntert auf, danach gibt Flitz den konkreten Tipp */
-  function ermutige(tipp, wer = "eichhoernchen") {
+  /**
+   * Nach einem Fehler: Ole oder Flitz muntert auf, danach gibt Flitz den konkreten Tipp.
+   * Die Sprechblase wechselt erst, wenn der jeweilige Text wirklich zu hören ist.
+   * nachAktuellem: erst nach dem gerade laufenden Text (z. B. nach einem Wolfs-Spruch).
+   */
+  // Beim Neustart nach einem Fehler weiterzählen
+  let fehlerZahl = opt.neustart ? fehlerSpeicher.get(aufgabe) || 0 : 0;
+  function ermutige(tipp, wer = "eichhoernchen", nachAktuellem = false) {
+    // Den konkreten Tipp nur beim 1., 4., 7. … Fehler – dazwischen nur aufmuntern, sonst wirkt es mechanisch
+    const mitTipp = fehlerZahl++ % 3 === 0;
+    fehlerSpeicher.set(aufgabe, fehlerZahl);
     const spruch = zufallsSpruch();
-    zeigeText(spruch);
-    const nr = textNummer;
-    sprich(tipp, wer, true);
-    setTimeout(() => {
-      if (aktiv && nr === textNummer) zeigeText({ wer, text: tipp }, false);
-    }, Math.min(3500, Math.max(1800, spruch.text.length * 45)));
+    vorladen([naechsterSpruch().text]);
+    let erwartet = textNummer;
+    const zeige = (t) => {
+      if (!aktiv || textNummer !== erwartet) return; // inzwischen ist etwas anderes passiert
+      zeigeText(t, false);
+      erwartet = textNummer;
+    };
+    if (nachAktuellem) sprich(spruch.text, spruch.wer, true, () => zeige(spruch));
+    else {
+      zeigeText(spruch);
+      erwartet = textNummer;
+    }
+    if (tipp && mitTipp) sprich(tipp, wer, true, () => zeige({ wer, text: tipp }));
   }
   // Nur die Aufnahmen dieser Aufgabe vorladen (alle auf einmal wären für iOS zu viel)
-  vorladen([...texte.map((t) => t.text), aufgabe.hinweis, aufgabe.lob?.text, aufgabe.danach?.text].filter(Boolean));
-  if (texte.length) zeigeText(texte[0]);
+  vorladen([naechsterSpruch().text, ...texte.map((t) => t.text), aufgabe.hinweis, aufgabe.lob?.text, aufgabe.danach?.text].filter(Boolean));
+  // Beim Neustart nach einem Fehler nicht wieder vorlesen – sonst wird der Aufmunterungs-Spruch abgeschnitten
+  if (texte.length) zeigeText(texte[0], !opt.neustart);
   aktualisiereWeiter();
 
   wurzel.addEventListener("click", (e) => {
@@ -219,10 +238,7 @@ export function zeigeAufgabe(app, opt) {
         fehler++;
         blinkeFalsch(f);
         klang("falsch");
-        // Nicht bei jedem Fehltipp aufmuntern, sonst wird es zu viel
-        const tipp = aufgabe.hinweis || "Das passt leider nicht. Versuch es nochmal!";
-        if (fehler % 2 === 0) ermutige(tipp);
-        else sage("eichhoernchen", tipp);
+        ermutige(aufgabe.hinweis || "Das passt leider nicht. Versuch es nochmal!");
       }
     };
   }
@@ -302,7 +318,7 @@ export function zeigeAufgabe(app, opt) {
       if (!ziele.includes(f) && !schlaege.includes(f)) {
         blinkeFalsch(f);
         klang("falsch");
-        sage("eichhoernchen", hinweisFuer(f));
+        ermutige(hinweisFuer(f));
         return;
       }
 
@@ -366,6 +382,7 @@ export function zeigeAufgabe(app, opt) {
         wolfEls[wi].classList.add("flieht");
         klang("wolf");
         sage("wolf", def.entwischt || "Hihi, zu langsam!", def.name);
+        ermutige(aufgabe.hinweis, "eichhoernchen", true);
         await warte(900);
         zeigeNochmal(`${def.name || "Der Wolf"} ist entwischt!`);
         return;
@@ -374,8 +391,8 @@ export function zeigeAufgabe(app, opt) {
         const wi = ereignisse.find((e) => e.art === "gefressen").wi;
         const def = aufgabe.woelfe[wi];
         sage("wolf", def.frisst || "Mjam! Lecker Stern!", def.name);
+        ermutige(aufgabe.hinweis, "eichhoernchen", true);
         await warte(1200);
-        if (aufgabe.hinweis) sage("eichhoernchen", aufgabe.hinweis);
         zeigeNochmal(`${def.name || "Der Wolf"} hat einen Stern gefressen!`);
         return;
       }
@@ -625,7 +642,8 @@ export function zeigeAufgabe(app, opt) {
     neustartIntern = () => {
       aufbauen();
       zeigeStatus();
-      if (texte.length) zeigeText(texte[Math.min(textIndex, texte.length - 1)]);
+      // Text nur anzeigen, nicht neu vorlesen – Spruch und Tipp laufen weiter
+      if (texte.length) zeigeText(texte[Math.min(textIndex, texte.length - 1)], false);
     };
     aufbauen();
     zeigeStatus();
@@ -648,9 +666,10 @@ export function zeigeAufgabe(app, opt) {
   else if (aufgabe.art === "taktik") starteTaktik();
   else starteSammeln();
 
-  return () => {
+  // weiterSprechen: beim Neustart nach einem Fehler laufen Spruch und Tipp zu Ende
+  return (weiterSprechen = false) => {
     aktiv = false;
     groesse.disconnect();
-    stoppe();
+    if (!weiterSprechen) stoppe();
   };
 }
