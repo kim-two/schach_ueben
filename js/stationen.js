@@ -1501,11 +1501,11 @@ export const STATIONEN = [
       // --- Lauf, Bauer, lauf! ---
       {
         art: "taktik", titel: "Lauf, Bauer, lauf! 1",
-        stellung: { weiss: "Kg5 Bc6", schwarz: "Kb5" },
+        stellung: { weiss: "Kg1 Bc6", schwarz: "Kg6" },
         ziel: { art: "gewinn", mindestens: 8 }, zuege: 2,
         auftrag: "Ziel: Mach aus dem Bauern eine Dame!",
         texte: [
-          ole("Im Endspiel kann ein Bauer zur Dame werden. Dann zählt jeder Zug: Ist der Bauer schneller, oder holt ihn der Wolfskönig ein?"),
+          ole("Im Endspiel kann ein Bauer zur Dame werden. Dann zählt jeder Zug! Hier ist der Wolfskönig weit weg. Wenn dein Bauer sofort losläuft, holt er ihn nie mehr ein."),
           flitz("Bring deinen Bauern nach hinten, bevor der Wolfskönig ihn erwischt!"),
         ],
         hinweis: "Jeder Zug zählt! Lauf sofort mit dem Bauern los.",
@@ -1514,7 +1514,7 @@ export const STATIONEN = [
       },
       {
         art: "taktik", titel: "Lauf, Bauer, lauf! 2",
-        stellung: { weiss: "Kc8 Bh6", schwarz: "Ke7" },
+        stellung: { weiss: "Ka1 Bf6", schwarz: "Kb4" },
         ziel: { art: "gewinn", mindestens: 8 }, zuege: 2,
         auftrag: "Ziel: Mach aus dem Bauern eine Dame!",
         texte: [flitz("Wieder ein Wettlauf! Ist dein Bauer schneller als der Wolfskönig?")],
@@ -1523,10 +1523,10 @@ export const STATIONEN = [
       },
       {
         art: "taktik", titel: "Lauf, Bauer, lauf! 3",
-        stellung: { weiss: "Kg6 Bd6", schwarz: "Kc5" },
+        stellung: { weiss: "Kb1 Bh6", schwarz: "Kd4" },
         ziel: { art: "gewinn", mindestens: 8 }, zuege: 2,
         auftrag: "Ziel: Mach aus dem Bauern eine Dame!",
-        texte: [flitz("Der Wolfskönig ist ganz nah! Schnell, lauf los!")],
+        texte: [flitz("Noch ein Wettlauf! Lauf los, bevor der Wolfskönig näher kommt!")],
         hinweis: "Jeder Zug zählt! Lauf sofort mit dem Bauern los.",
         danach: flitz("Weiter, ganz nach hinten!"),
       },
