@@ -138,15 +138,15 @@ export function zeigeAufgabe(app, opt) {
   function sage(wer, text, name) {
     zeigeText({ wer, text, name });
   }
-  /** Nach einem Fehler: Ole muntert auf, danach gibt Flitz den konkreten Tipp */
+  /** Nach einem Fehler: Ole oder Flitz muntert auf, danach gibt Flitz den konkreten Tipp */
   function ermutige(tipp, wer = "eichhoernchen") {
     const spruch = zufallsSpruch();
-    zeigeText({ wer: "eule", text: spruch });
+    zeigeText(spruch);
     const nr = textNummer;
     sprich(tipp, wer, true);
     setTimeout(() => {
       if (aktiv && nr === textNummer) zeigeText({ wer, text: tipp }, false);
-    }, Math.min(3500, Math.max(1800, spruch.length * 45)));
+    }, Math.min(3500, Math.max(1800, spruch.text.length * 45)));
   }
   if (texte.length) zeigeText(texte[0]);
   aktualisiereWeiter();

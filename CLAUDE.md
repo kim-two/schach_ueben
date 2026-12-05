@@ -39,7 +39,7 @@ Das Konzept (Geschichte, Wölfe, Lernweg) steht im claude.ai-Projekt „Schach-L
 - `js/sprache.js` – Vorlesen: eigene Aufnahmen, sonst Gerätestimme (Web Speech API)
 - `js/aufnahmen.js` + `audio/` – eingesprochene, verfremdete Sätze (Satz muss exakt dem Text in `stationen.js` entsprechen)
 - `werkzeuge/stimme-verfremden.sh` – macht aus einer Aufnahme die Stimme von Ole, Flitz oder einem Wolf (ffmpeg + rubberband); Rohaufnahmen nicht ins Repo legen
-- `js/sprueche.js` – aufmunternde Sprüche von Ole nach falschen Zügen (zufällig, nie zweimal hintereinander); danach gibt Flitz den konkreten Tipp
+- `js/sprueche.js` – aufmunternde Sprüche von Ole (ruhig, liebevoll) und Flitz (quirlig, emotional) nach falschen Zügen (zufällig, nie zweimal hintereinander; allgemein formulieren, ohne Bezug auf Wölfe o. Ä., die nicht in jeder Aufgabe vorkommen); danach gibt Flitz den konkreten Tipp
 - `js/klang.js` – Töne (WebAudio)
 - `js/speicher.js` – Fortschritt in localStorage
 - `sw.js`, `manifest.webmanifest`, `icons/` – Offline und Home-Bildschirm

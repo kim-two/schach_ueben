@@ -1,7 +1,9 @@
-// Aufmunternde Sprüche von Ole nach einem falschen Zug.
-// Sie sind allgemein gehalten, damit sie zu jeder Aufgabe passen und einmal vertont werden können.
+// Aufmunternde Sprüche nach einem falschen Zug – von Ole oder Flitz, zufällig abwechselnd.
+// Sie sind allgemein gehalten (kein Bezug auf Wölfe, Sterne o. Ä., die nicht in jeder Aufgabe vorkommen),
+// damit sie zu jeder Aufgabe passen und einmal vertont werden können.
 // Danach gibt Flitz den konkreten Tipp zur Aufgabe.
 
+// Ole: klug, liebevoll, ruhig, ein bisschen Eulen-Humor
 export const AUFMUNTERN = [
   "Hmm, so geht's nicht. Aber ich glaube fest an dich!",
   "Vielleicht fällt dir noch etwas Besseres ein?",
@@ -13,7 +15,6 @@ export const AUFMUNTERN = [
   "Bei meinen Federn, das war knapp daneben!",
   "Fehler sind zum Lernen da. Auf ein Neues!",
   "Nicht aufgeben! Auch die klügste Eule probiert manchmal zweimal.",
-  "Hm, da hat der Wolf wohl aufgepasst. Versuch es noch einmal!",
   "Ich sehe schon, wie es in deinem Kopf rattert. Weiter so!",
   "Schau dir das Brett noch einmal ganz genau an. Die Lösung versteckt sich gern.",
   "Tief durchatmen, Flügel ausschütteln, und noch mal!",
@@ -23,12 +24,10 @@ export const AUFMUNTERN = [
   "Huch! Das war wohl ein Ausflug.",
   "Nicht ganz. Aber gut gedacht!",
   "Fast! Ich hab's an meinen Federspitzen gespürt.",
-  "Oh, oh. Da war der Wolf schneller.",
   "Noch ein Versuch? Du schaffst das!",
   "Ruhig Blut, kleiner Schachprofi.",
   "Hui, das ging daneben. Macht nichts!",
   "Erst denken, dann ziehen. So machen es Eulen.",
-  "Na, wer wird denn gleich aufgeben?",
   "Das war nicht ganz der richtige Weg.",
   "Hmm. Ich glaube, da gibt es noch etwas Besseres.",
   "Lass dir ruhig Zeit. Das Brett läuft nicht weg.",
@@ -40,11 +39,9 @@ export const AUFMUNTERN = [
   "Huhu, ich bin noch da. Probier es nochmal!",
   "Kopf hoch! Die Lösung ist ganz nah.",
   "Das war ein Probezug. Jetzt kommt der richtige!",
-  "Oje, das hat der Wolf gemerkt.",
   "Federleicht ist es nicht. Aber du kannst es!",
   "Denk wie eine Eule: erst schauen, dann ziehen.",
   "Mutig! Aber leider nicht richtig.",
-  "So ein Wolf ist ganz schön schlau, was?",
   "Noch einmal tief nachdenken. Du hast Zeit.",
   "Pssst. Schau dir mal alle deine Figuren an.",
   "Beinahe! Du bist auf einer guten Spur.",
@@ -52,13 +49,45 @@ export const AUFMUNTERN = [
   "Weiter so, nicht unterkriegen lassen!",
 ];
 
-let letzter = -1;
+// Flitz: quirlig, aufgeregt, emotional, immer auf deiner Seite
+export const AUFMUNTERN_FLITZ = [
+  "Oh nein, oh nein! Das war's leider nicht!",
+  "Nüsse und Tannenzapfen, das war knapp!",
+  "Aaah! Fast! Ich hab schon ganz feuchte Pfoten!",
+  "Hoppla! Na, das probieren wir gleich nochmal!",
+  "Nicht schlimm! Ich hab mich auch schon hundertmal vertan!",
+  "Oh, oh, oh! Noch ein Versuch, ja? Bitte, bitte!",
+  "Mist, Mist, Mist! Aber du schaffst das, ich weiß es!",
+  "Uiii, das war daneben! Komm, gleich nochmal!",
+  "Mein Schwanz zittert vor Aufregung! Probier's nochmal!",
+  "Ach, menno! So knapp! Auf geht's!",
+  "Ich drück dir alle vier Pfoten! Nochmal!",
+  "Huch! Da bin ich ja fast vom Baum gefallen!",
+  "Nicht traurig sein! Wir sind ein Team, du und ich!",
+  "Puh! Das war schwer. Aber nicht zu schwer für dich!",
+  "Oh je! Komm, wir knacken das wie eine Nuss!",
+  "Hihi, das war wohl ein Testzug, oder?",
+  "Ich hüpf schon ganz aufgeregt herum! Nochmal!",
+  "Eichhörnchen-Ehrenwort: Gleich klappt es!",
+  "Nicht aufgeben! Ich sammle schon mal Mut für dich!",
+  "Wuiii! Fast! Nur ein kleines Stückchen daneben!",
+  "Uff! Na gut, dann eben beim nächsten Mal!",
+  "Ich glaub an dich, ganz doll!",
+  "Oh, das kitzelt mich in den Ohren! Nochmal probieren!",
+  "Schnell, schnell, wir versuchen es gleich nochmal!",
+  "Keine Sorge! Auch ich vergrabe manchmal Nüsse an der falschen Stelle!",
+];
 
-/** Ein zufälliger Spruch, nie zweimal hintereinander derselbe */
+let letzter = "";
+
+/** Ein zufälliger Spruch von Ole oder Flitz, nie zweimal hintereinander derselbe. Gibt { wer, text } zurück. */
 export function zufallsSpruch() {
-  let i;
-  do i = Math.floor(Math.random() * AUFMUNTERN.length);
-  while (i === letzter && AUFMUNTERN.length > 1);
-  letzter = i;
-  return AUFMUNTERN[i];
+  let wer, text;
+  do {
+    wer = Math.random() < 0.5 ? "eule" : "eichhoernchen";
+    const liste = wer === "eule" ? AUFMUNTERN : AUFMUNTERN_FLITZ;
+    text = liste[Math.floor(Math.random() * liste.length)];
+  } while (text === letzter);
+  letzter = text;
+  return { wer, text };
 }
