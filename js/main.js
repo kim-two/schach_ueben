@@ -2,7 +2,7 @@
 //
 // WICHTIG: Bei jeder Veröffentlichung VERSION erhöhen (und CACHE_VERSION in sw.js),
 // sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
-export const VERSION = "0.9.1";
+export const VERSION = "0.9.2";
 
 import { STATIONEN, KOMMENDE, GESCHICHTE } from "./stationen.js";
 import * as speicher from "./speicher.js";

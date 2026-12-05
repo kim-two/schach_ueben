@@ -299,14 +299,19 @@ export function wolfsAntwort(pos, rest) {
   const liste = zuege(pos);
   if (!liste.length) return null;
   const tiefe = Math.max(0, 2 * rest);
+  // Umwandlungsfelder der weißen Bauern: Der Wolfskönig läuft bei gleichem Wert dorthin (er jagt den Bauern)
+  const ziele = Object.entries(pos.brett).filter(([, st]) => st === "wB").map(([f]) => f[0] + "8");
+  const abstand = (a, b) => Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(Number(a[1]) - Number(b[1])));
   let best = null;
   for (const z of liste) {
     const nach = ziehe(pos, z);
     const wert = bewerte(nach, tiefe);
-    // Bei gleichem Wert: lieber eine angegriffene Figur retten, dann lieber schlagen
+    // Bei gleichem Wert: lieber eine angegriffene Figur retten, dann lieber schlagen, dann dem Bauern nachlaufen
     const gerettet = angegriffen(pos.brett, z.von, "w") && !angegriffen(nach.brett, z.nach, "w") ? 1 : 0;
     const schlag = z.geschlagen ? WERT[z.geschlagen[1]] : 0;
-    const schluessel = [wert, -gerettet, -schlag];
+    const k = koenigFeld(nach.brett, "s");
+    const jagd = k && ziele.length ? Math.min(...ziele.map((f) => abstand(k, f))) : 0;
+    const schluessel = [wert, -gerettet, -schlag, jagd];
     if (!best || vergleiche(schluessel, best.schluessel) < 0) best = { zug: z, schluessel };
   }
   return best.zug;
