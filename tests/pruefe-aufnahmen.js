@@ -20,7 +20,7 @@ for (const s of STATIONEN) {
   (s.abschluss || []).forEach((t) => alle.add(t.text));
 }
 // Feste Sätze aus dem Programmcode (in Anführungszeichen) und Vorlagen mit Figurennamen
-const code = lies("js/spiel.js") + lies("js/main.js");
+const code = lies("js/spiel.js") + lies("js/main.js") + lies("js/sprueche.js");
 for (const m of code.matchAll(/"([^"\n]{3,})"/g)) alle.add(m[1]);
 for (const m of code.matchAll(/`([^`\n]*\$\{name\.(?:der|Der|den)\}[^`\n]*)`/g))
   for (const n of Object.values(FIGUR_NAME))

@@ -12,6 +12,7 @@ import {
 } from "./schach.js";
 import { sprich, stoppe } from "./sprache.js";
 import { klang } from "./klang.js";
+import { zufallsSpruch } from "./sprueche.js";
 
 export const SPRECHER = {
   eule: { bild: "🦉", name: "Ole" },
@@ -115,7 +116,10 @@ export function zeigeAufgabe(app, opt) {
   let textIndex = 0;
   let letzterText = null;
 
-  function zeigeText(t) {
+  let textNummer = 0;
+  /** Zeigt einen Text in der Sprechblase. vorlesen: true (sofort), "anhaengen" (nach dem aktuellen Text) oder false */
+  function zeigeText(t, vorlesen = true) {
+    textNummer++;
     const s = SPRECHER[t.wer] || SPRECHER.erzaehler;
     $(".sprecher-bild").textContent = s.bild;
     $(".sprecher-name").textContent = t.name || s.name;
@@ -125,7 +129,7 @@ export function zeigeAufgabe(app, opt) {
     void blase.offsetWidth;
     blase.classList.add("neu");
     letzterText = t;
-    sprich(t.text, t.wer);
+    if (vorlesen) sprich(t.text, t.wer, vorlesen === "anhaengen");
   }
   function aktualisiereWeiter() {
     weiterKnopf.hidden = textIndex >= texte.length - 1;
@@ -133,6 +137,16 @@ export function zeigeAufgabe(app, opt) {
   /** Ein Hinweis zwischendurch (unterbricht die Reihe der Texte nicht) */
   function sage(wer, text, name) {
     zeigeText({ wer, text, name });
+  }
+  /** Nach einem Fehler: Ole muntert auf, danach gibt Flitz den konkreten Tipp */
+  function ermutige(tipp, wer = "eichhoernchen") {
+    const spruch = zufallsSpruch();
+    zeigeText({ wer: "eule", text: spruch });
+    const nr = textNummer;
+    sprich(tipp, wer, true);
+    setTimeout(() => {
+      if (aktiv && nr === textNummer) zeigeText({ wer, text: tipp }, false);
+    }, Math.min(3500, Math.max(1800, spruch.length * 45)));
   }
   if (texte.length) zeigeText(texte[0]);
   aktualisiereWeiter();
@@ -203,7 +217,10 @@ export function zeigeAufgabe(app, opt) {
         fehler++;
         blinkeFalsch(f);
         klang("falsch");
-        sage("eichhoernchen", aufgabe.hinweis || "Das passt leider nicht. Versuch es nochmal!");
+        // Nicht bei jedem Fehltipp aufmuntern, sonst wird es zu viel
+        const tipp = aufgabe.hinweis || "Das passt leider nicht. Versuch es nochmal!";
+        if (fehler % 2 === 0) ermutige(tipp);
+        else sage("eichhoernchen", tipp);
       }
     };
   }
@@ -516,7 +533,7 @@ export function zeigeAufgabe(app, opt) {
           else if (aufgabe.ziel.art === "matt") text = `Das ist noch kein Schachmatt. ${text}`;
         }
         klang("wolf");
-        sage("eichhoernchen", text);
+        ermutige(text);
         await warte(700);
         zeigeNochmal("Versuch es nochmal!", true);
         return;
@@ -572,7 +589,7 @@ export function zeigeAufgabe(app, opt) {
         fehler++;
         zeigeStatus();
         klang("falsch");
-        sage("eichhoernchen", (st.falsch && st.falsch[t]) || st.hinweis || aufgabe.hinweis || "Das ist hier kein guter Zug. Versuch einen anderen!");
+        ermutige((st.falsch && st.falsch[t]) || st.hinweis || aufgabe.hinweis || "Das ist hier kein guter Zug. Versuch einen anderen!");
         await warte(1600);
         if (!aktiv) return;
         aufbauen(vorher);
