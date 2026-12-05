@@ -298,7 +298,7 @@ export function zeigeAufgabe(app, opt) {
       }
       if (typ === "turm") return "Da kann der Turm nicht hin. Er fährt nur geradeaus. Schau auf die grünen Felder!";
       if (typ === "laeufer") return "Da kann der Läufer nicht hin. Er fährt nur schräg. Schau auf die grünen Felder!";
-      return "Da kann die Figur nicht hin. Schau auf die grünen Felder!";
+      return `Da kann ${name.der} nicht hin. Schau auf die grünen Felder!`;
     }
 
     zeigeStatus();

@@ -10,7 +10,7 @@
 //    kurze Pause nach dem Abbrechen und ein Sicherheits-Zeitlimit für jeden Satz.
 
 import { AUFNAHMEN } from "./aufnahmen.js";
-import { audioKontext } from "./klang.js";
+import { audioKontext, audioElement } from "./klang.js";
 
 const KANN = typeof window !== "undefined" && "speechSynthesis" in window;
 let an = true;
@@ -21,7 +21,7 @@ const protokoll = [];
 export function notiere(text) {
   const t = new Date();
   protokoll.push(`${t.toLocaleTimeString("de-DE")} ${text}`);
-  if (protokoll.length > 25) protokoll.shift();
+  if (protokoll.length > 40) protokoll.shift();
 }
 export const tonProtokoll = () => [...protokoll];
 
@@ -117,10 +117,15 @@ export function vorladen(texte) {
 /** Weckt den Audio-Kontext auf und wartet kurz, bis er wirklich läuft. */
 async function wachAuf(ctx) {
   if (ctx.state === "running") return true;
-  try {
-    ctx.resume();
-  } catch {}
-  for (let i = 0; i < 8 && ctx.state !== "running"; i++) await new Promise((r) => setTimeout(r, 50));
+  // Nach der Gerätestimme ist der Kontext auf iOS oft kurz „unterbrochen“ – mehrmals versuchen
+  for (let i = 0; i < 12 && ctx.state !== "running"; i++) {
+    if (i % 3 === 0) {
+      try {
+        ctx.resume().catch(() => {});
+      } catch {}
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
   if (ctx.state !== "running") notiere(`Audio schläft noch (Zustand: ${ctx.state})`);
   return ctx.state === "running";
 }
@@ -148,6 +153,7 @@ async function naechstes() {
       const [buf, wach] = await Promise.all([ladeAufnahme(url), wachAuf(ctx)]);
       if (meine !== runde) return;
       if (wach) {
+        notiere(`▶ ${url.split("/").pop()}`);
         gestartet();
         return spieleAufnahme(ctx, buf, meine);
       }
@@ -155,9 +161,54 @@ async function naechstes() {
       if (meine !== runde) return;
     }
   }
+  // Zweiter Weg: Aufnahme über das <audio>-Element
+  const el = url && audioElement();
+  if (el) {
+    const ok = await spieleUeberElement(el, url, meine, gestartet);
+    if (ok || meine !== runde) return;
+  }
+  if (meine !== runde) return;
+  notiere(`▶ Gerätestimme: ${eintrag.text.slice(0, 30)}`);
   gestartet();
   geraeteStimme(eintrag, meine);
 }
+
+/** Spielt eine Aufnahme über das <audio>-Element. Gibt false zurück, wenn das nicht geht. */
+function spieleUeberElement(el, url, meine, gestartet) {
+  return new Promise((ergebnis) => {
+    let fertig = false;
+    const weiter = () => {
+      if (fertig) return;
+      fertig = true;
+      el.onended = el.onerror = null;
+      if (meine === runde) naechstes();
+    };
+    el.onended = weiter;
+    el.onerror = () => {
+      if (!fertig) {
+        fertig = true;
+        ergebnis(false);
+      }
+    };
+    el.src = url;
+    el.play()
+      .then(() => {
+        notiere(`▶ ${url.split("/").pop()} (über Audio-Element)`);
+        gestartet();
+        elementLaeuft = el;
+        ergebnis(true);
+        setTimeout(weiter, ((el.duration || 8) + 1.5) * 1000);
+      })
+      .catch((e) => {
+        notiere(`Audio-Element: ${e?.name || e}`);
+        if (!fertig) {
+          fertig = true;
+          ergebnis(false);
+        }
+      });
+  });
+}
+let elementLaeuft = null;
 
 let quelle = null;
 function spieleAufnahme(ctx, buf, meine) {
@@ -235,6 +286,13 @@ export function stoppe() {
       quelle.stop();
     } catch {}
     quelle = null;
+  }
+  if (elementLaeuft) {
+    try {
+      elementLaeuft.onended = null;
+      elementLaeuft.pause();
+    } catch {}
+    elementLaeuft = null;
   }
   if (KANN && (speechSynthesis.speaking || speechSynthesis.pending)) {
     speechSynthesis.cancel();

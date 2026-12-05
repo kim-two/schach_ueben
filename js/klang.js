@@ -18,6 +18,29 @@ const TOENE = {
   sieg: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.3]],
 };
 
+// Zweiter Weg für Aufnahmen: ein einziges <audio>-Element, das beim ersten Antippen freigeschaltet wird.
+// Wird genutzt, wenn iOS den Audio-Kontext blockiert (z. B. nachdem die Gerätestimme gesprochen hat).
+let element = null;
+let elementFrei = false;
+function stilleWav() {
+  // 0,05 s Stille als WAV (8 kHz, 8 Bit, mono)
+  const n = 400;
+  const b = new Uint8Array(44 + n);
+  const v = new DataView(b.buffer);
+  const txt = (o, t) => [...t].forEach((c, i) => (b[o + i] = c.charCodeAt(0)));
+  txt(0, "RIFF"); v.setUint32(4, 36 + n, true); txt(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  txt(36, "data"); v.setUint32(40, n, true); b.fill(128, 44);
+  let bin = "";
+  b.forEach((x) => (bin += String.fromCharCode(x)));
+  return "data:audio/wav;base64," + btoa(bin);
+}
+/** Das freigeschaltete <audio>-Element (oder null) */
+export function audioElement() {
+  return elementFrei ? element : null;
+}
+
 /** Gemeinsamer Audio-Kontext (auch für die Sprach-Aufnahmen); null, solange nicht entsperrt */
 export function audioKontext() {
   return ctx;
@@ -42,6 +65,19 @@ export function klangEntsperren() {
   } catch {
     ctx = null;
   }
+  try {
+    if (!elementFrei) {
+      if (!element) {
+        element = new Audio();
+        element.preload = "auto";
+        element.setAttribute("playsinline", "");
+      }
+      if (element.paused) {
+        element.src = stilleWav();
+        element.play().then(() => (elementFrei = true)).catch(() => {});
+      }
+    }
+  } catch {}
 }
 
 export function klang(name) {
