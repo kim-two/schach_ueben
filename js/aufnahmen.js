@@ -125,6 +125,25 @@ export const AUFNAHMEN = {
   "Auch Schachmeister brauchen manchmal zwei Versuche.": "audio/ole-spruch-40.mp3",
   "Weiter so, nicht unterkriegen lassen!": "audio/ole-spruch-41.mp3",
 
+  // Flitz: Aufmunterungs-Sprüche nach falschen Zügen (ElevenLabs, aus einer Gesamtaufnahme geschnitten)
+  "Oh nein, oh nein! Das war's leider nicht!": "audio/flitz-spruch-01.mp3",
+  "Nüsse und Tannenzapfen, das war knapp!": "audio/flitz-spruch-02.mp3",
+  "Aaah! Fast! Du bist ganz nah dran!": "audio/flitz-spruch-03.mp3",
+  "Oh, oh, oh! Noch ein Versuch, ja? Bitte, bitte!": "audio/flitz-spruch-04.mp3",
+  "Mist, Mist, Mist! Aber du schaffst das, ich weiß es!": "audio/flitz-spruch-05.mp3",
+  "Uiii, das war daneben! Komm, gleich nochmal!": "audio/flitz-spruch-06.mp3",
+  "Ach, menno! So knapp! Auf geht's!": "audio/flitz-spruch-07.mp3",
+  "Huch! Da bin ich ja fast vom Baum gefallen!": "audio/flitz-spruch-08.mp3",
+  "Puh! Das war schwer. Aber nicht zu schwer für dich!": "audio/flitz-spruch-09.mp3",
+  "Oh je! Komm, wir knacken das wie eine Nuss!": "audio/flitz-spruch-10.mp3",
+  "Hihi, das war wohl ein Testzug, oder? Oder?": "audio/flitz-spruch-11.mp3",
+  "Eichhörnchen-Ehrenwort: Gleich klappt es!": "audio/flitz-spruch-12.mp3",
+  "Nicht aufgeben! Ich sammle schon mal Mut für dich!": "audio/flitz-spruch-13.mp3",
+  "Wuiii! Fast! Nur ein kleines Stückchen daneben!": "audio/flitz-spruch-14.mp3",
+  "Ich glaub an dich, ganz doll!": "audio/flitz-spruch-15.mp3",
+  "Oh, das kitzelt mich in den Ohren! Nochmal probieren!": "audio/flitz-spruch-16.mp3",
+  "Keine Sorge! Auch ich vergrabe manchmal Nüsse an der falschen Stelle!": "audio/flitz-spruch-17.mp3",
+
   // Schnüffel (eigene Aufnahme, verfremdet)
   "Schnupper, schnupper. Ich bin Schnüffel! Ich hab immer Hunger. Und mich fängt keiner!": "audio/schnueffel-start.mp3",
 };

@@ -4,7 +4,7 @@
 // WICHTIG: Bei jeder Veröffentlichung CACHE_VERSION erhöhen (und VERSION in js/main.js),
 // sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
 // Neue Dateien unten in DATEIEN eintragen.
-const CACHE_VERSION = "0.9.7";
+const CACHE_VERSION = "0.9.8";
 const CACHE_NAME = `schach-${CACHE_VERSION}`;
 
 const DATEIEN = [
@@ -134,6 +134,23 @@ const DATEIEN = [
   "audio/ole-spruch-39.mp3",
   "audio/ole-spruch-40.mp3",
   "audio/ole-spruch-41.mp3",
+  "audio/flitz-spruch-01.mp3",
+  "audio/flitz-spruch-02.mp3",
+  "audio/flitz-spruch-03.mp3",
+  "audio/flitz-spruch-04.mp3",
+  "audio/flitz-spruch-05.mp3",
+  "audio/flitz-spruch-06.mp3",
+  "audio/flitz-spruch-07.mp3",
+  "audio/flitz-spruch-08.mp3",
+  "audio/flitz-spruch-09.mp3",
+  "audio/flitz-spruch-10.mp3",
+  "audio/flitz-spruch-11.mp3",
+  "audio/flitz-spruch-12.mp3",
+  "audio/flitz-spruch-13.mp3",
+  "audio/flitz-spruch-14.mp3",
+  "audio/flitz-spruch-15.mp3",
+  "audio/flitz-spruch-16.mp3",
+  "audio/flitz-spruch-17.mp3",
   "audio/schnueffel-start.mp3",
   "manifest.webmanifest",
   "icons/icon-192.png",
