@@ -10,7 +10,7 @@ import {
   stellung as baueStellung, taktikStart, zuege as legaleZuege, ziehe as schachZug, angriffeVon,
   zielwert, zugErfuellt, erreicht, wolfsAntwort, imSchach, koenigFeld, grundFuerVerbot, FIGUR_WORT, alleAngriffe, istPatt, zugText,
 } from "./schach.js";
-import { sprich, stoppe } from "./sprache.js";
+import { sprich, stoppe, vorladen } from "./sprache.js";
 import { klang } from "./klang.js";
 import { zufallsSpruch } from "./sprueche.js";
 
@@ -148,6 +148,8 @@ export function zeigeAufgabe(app, opt) {
       if (aktiv && nr === textNummer) zeigeText({ wer, text: tipp }, false);
     }, Math.min(3500, Math.max(1800, spruch.text.length * 45)));
   }
+  // Nur die Aufnahmen dieser Aufgabe vorladen (alle auf einmal wären für iOS zu viel)
+  vorladen([...texte.map((t) => t.text), aufgabe.hinweis, aufgabe.lob?.text, aufgabe.danach?.text].filter(Boolean));
   if (texte.length) zeigeText(texte[0]);
   aktualisiereWeiter();
 

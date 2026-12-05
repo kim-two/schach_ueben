@@ -2,6 +2,11 @@
 
 let ctx = null;
 let an = true;
+let bei_zustand = null;
+/** Rückruf, wenn sich der Zustand des Audio-Kontexts ändert (für das Ton-Protokoll) */
+export function beiAudioZustand(f) {
+  bei_zustand = f;
+}
 
 const TOENE = {
   zug: [[392, 0.07]],
@@ -29,7 +34,10 @@ export function klangEntsperren() {
     if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback";
   } catch {}
   try {
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx.onstatechange = () => bei_zustand?.(ctx.state);
+    }
     if (ctx.state !== "running") ctx.resume().catch(() => {});
   } catch {
     ctx = null;

@@ -1,6 +1,13 @@
 // Vorlesen: zuerst eigene Aufnahmen (js/aufnahmen.js), sonst die eingebaute deutsche Stimme des Geräts.
 // Beides funktioniert offline. Auf iPhone/iPad muss das erste Vorlesen durch ein Antippen
 // ausgelöst werden – siehe entsperren() (und klangEntsperren() in klang.js für die Aufnahmen).
+//
+// iOS-Besonderheiten, auf die hier geachtet wird:
+//  - Aufnahmen werden nur bei Bedarf geladen (höchstens 2 gleichzeitig) und nur ~30 bleiben im Speicher,
+//    sonst wird Safari der Speicher zu knapp und der Ton fällt aus.
+//  - Der Audio-Kontext kann nach Sperrbildschirm/App-Wechsel „schlafen“: vor dem Abspielen kurz aufwecken.
+//  - Die Gerätestimme verschluckt Sätze direkt nach cancel() und meldet das Ende nicht immer:
+//    kurze Pause nach dem Abbrechen und ein Sicherheits-Zeitlimit für jeden Satz.
 
 import { AUFNAHMEN } from "./aufnahmen.js";
 import { audioKontext } from "./klang.js";
@@ -8,6 +15,15 @@ import { audioKontext } from "./klang.js";
 const KANN = typeof window !== "undefined" && "speechSynthesis" in window;
 let an = true;
 let stimme = null;
+
+// ---------- Protokoll (für „Ton testen“ in den Einstellungen) ----------
+const protokoll = [];
+export function notiere(text) {
+  const t = new Date();
+  protokoll.push(`${t.toLocaleTimeString("de-DE")} ${text}`);
+  if (protokoll.length > 25) protokoll.shift();
+}
+export const tonProtokoll = () => [...protokoll];
 
 // Jede Figur klingt bei der Gerätestimme ein bisschen anders
 const KLANG = {
@@ -28,38 +44,95 @@ function waehleStimme() {
     deutsch[0] ||
     null;
 }
+export const stimmenInfo = () => ({
+  kann: KANN,
+  deutsch: KANN ? speechSynthesis.getVoices().filter((v) => (v.lang || "").toLowerCase().startsWith("de")).length : 0,
+  gewaehlt: stimme ? stimme.name : "Standard",
+});
 
 if (KANN) {
   waehleStimme();
   speechSynthesis.addEventListener?.("voiceschanged", waehleStimme);
 }
 
-// ---------- Aufnahmen (WebAudio) ----------
-const puffer = new Map();
-let quelle = null;
+// ---------- Aufnahmen laden (sparsam) ----------
+const puffer = new Map(); // url → Promise<AudioBuffer>, zuletzt benutzte zuletzt
+const MAX_IM_SPEICHER = 30;
+const MAX_GLEICHZEITIG = 2;
+let laedtGerade = 0;
+const ladeSchlange = [];
 
-function ladeAufnahme(url) {
-  const ctx = audioKontext();
-  if (!ctx) return Promise.reject(new Error("kein Audio"));
-  if (!puffer.has(url)) {
-    const p = fetch(url)
+function naechsteLadung() {
+  while (laedtGerade < MAX_GLEICHZEITIG && ladeSchlange.length) {
+    const { url, ok, fehler } = ladeSchlange.shift();
+    const ctx = audioKontext();
+    if (!ctx) {
+      fehler(new Error("kein Audio"));
+      continue;
+    }
+    laedtGerade++;
+    fetch(url)
       .then((r) => {
-        if (!r.ok) throw new Error(r.status);
+        if (!r.ok) throw new Error("HTTP " + r.status);
         return r.arrayBuffer();
       })
-      .then((daten) => new Promise((ok, fehler) => ctx.decodeAudioData(daten, ok, fehler)));
-    p.catch(() => puffer.delete(url));
-    puffer.set(url, p);
+      .then((daten) => new Promise((o, f) => ctx.decodeAudioData(daten, o, f)))
+      .then(ok, fehler)
+      .finally(() => {
+        laedtGerade--;
+        naechsteLadung();
+      });
   }
-  return puffer.get(url);
+}
+
+function ladeAufnahme(url) {
+  if (puffer.has(url)) {
+    const p = puffer.get(url);
+    puffer.delete(url);
+    puffer.set(url, p); // als zuletzt benutzt markieren
+    return p;
+  }
+  const p = new Promise((ok, fehler) => {
+    ladeSchlange.push({ url, ok, fehler });
+    naechsteLadung();
+  });
+  p.catch((e) => {
+    puffer.delete(url);
+    notiere(`Aufnahme ${url.split("/").pop()} nicht ladbar: ${e?.message || e}`);
+  });
+  puffer.set(url, p);
+  while (puffer.size > MAX_IM_SPEICHER) puffer.delete(puffer.keys().next().value);
+  return p;
+}
+
+/** Lädt die Aufnahmen für diese Texte schon einmal vor (z. B. beim Öffnen einer Aufgabe). */
+export function vorladen(texte) {
+  if (!audioKontext()) return;
+  for (const t of texte.slice(0, 8)) {
+    const url = AUFNAHMEN[t];
+    if (url) ladeAufnahme(url).catch(() => {});
+  }
+}
+
+/** Weckt den Audio-Kontext auf und wartet kurz, bis er wirklich läuft. */
+async function wachAuf(ctx) {
+  if (ctx.state === "running") return true;
+  try {
+    ctx.resume();
+  } catch {}
+  for (let i = 0; i < 8 && ctx.state !== "running"; i++) await new Promise((r) => setTimeout(r, 50));
+  if (ctx.state !== "running") notiere(`Audio schläft noch (Zustand: ${ctx.state})`);
+  return ctx.state === "running";
 }
 
 // ---------- Warteschlange ----------
 let schlange = [];
 let laeuft = false;
 let runde = 0; // wird bei stoppe() erhöht, damit alte Rückrufe nichts mehr tun
+let gerade = null; // aktuelle Äußerung der Gerätestimme festhalten (iOS räumt sie sonst zu früh weg)
+let zuletztAbgebrochen = 0;
 
-function naechstes() {
+async function naechstes() {
   const eintrag = schlange.shift();
   if (!eintrag) {
     laeuft = false;
@@ -69,35 +142,35 @@ function naechstes() {
   const meine = runde;
   const url = AUFNAHMEN[eintrag.text];
   const ctx = audioKontext();
-  // Nur abspielen, wenn der Audio-Kontext wirklich läuft – sonst bliebe es still. Dann lieber Gerätestimme.
-  if (url && ctx && ctx.state === "running") {
-    ladeAufnahme(url)
-      .then((buf) => {
-        if (meine !== runde) return;
-        const q = ctx.createBufferSource();
-        q.buffer = buf;
-        q.connect(ctx.destination);
-        q.onended = () => {
-          if (meine !== runde) return;
-          quelle = null;
-          naechstes();
-        };
-        quelle = q;
-        q.start();
-        // Sicherheitsnetz: falls "ended" nie kommt (iOS), trotzdem weitermachen
-        setTimeout(() => {
-          if (meine === runde && quelle === q) {
-            quelle = null;
-            naechstes();
-          }
-        }, buf.duration * 1000 + 1500);
-      })
-      .catch(() => {
-        if (meine === runde) geraeteStimme(eintrag, meine);
-      });
-  } else {
-    geraeteStimme(eintrag, meine);
+  if (url && ctx) {
+    try {
+      const [buf, wach] = await Promise.all([ladeAufnahme(url), wachAuf(ctx)]);
+      if (meine !== runde) return;
+      if (wach) return spieleAufnahme(ctx, buf, meine);
+    } catch {
+      if (meine !== runde) return;
+    }
   }
+  geraeteStimme(eintrag, meine);
+}
+
+let quelle = null;
+function spieleAufnahme(ctx, buf, meine) {
+  const q = ctx.createBufferSource();
+  q.buffer = buf;
+  q.connect(ctx.destination);
+  let fertig = false;
+  const weiter = () => {
+    if (fertig || meine !== runde) return;
+    fertig = true;
+    quelle = null;
+    naechstes();
+  };
+  q.onended = weiter;
+  quelle = q;
+  q.start();
+  // Sicherheitsnetz: falls "ended" nie kommt (iOS), trotzdem weitermachen
+  setTimeout(weiter, buf.duration * 1000 + 1500);
 }
 
 function geraeteStimme({ text, wer }, meine) {
@@ -109,10 +182,26 @@ function geraeteStimme({ text, wer }, meine) {
   const k = KLANG[wer] || KLANG.erzaehler;
   u.pitch = k.pitch;
   u.rate = k.rate;
-  u.onend = u.onerror = () => {
-    if (meine === runde) naechstes();
+  let fertig = false;
+  const weiter = () => {
+    if (fertig || meine !== runde) return;
+    fertig = true;
+    gerade = null;
+    naechstes();
   };
-  speechSynthesis.speak(u);
+  u.onend = weiter;
+  u.onerror = (e) => {
+    if (e?.error && e.error !== "interrupted" && e.error !== "canceled") notiere(`Gerätestimme: ${e.error}`);
+    weiter();
+  };
+  gerade = u;
+  // Sicherheitsnetz: iOS meldet das Ende nicht immer
+  setTimeout(weiter, 2500 + sauber.length * 110);
+  // iOS verschluckt einen Satz, der direkt nach cancel() startet – dann kurz warten
+  const warten = Math.max(0, 120 - (Date.now() - zuletztAbgebrochen));
+  setTimeout(() => {
+    if (meine === runde && gerade === u) speechSynthesis.speak(u);
+  }, warten);
 }
 
 // ---------- Öffentlich ----------
@@ -121,21 +210,20 @@ export function setzeVorlesen(wert) {
   if (!an) stoppe();
 }
 
-/** Muss in einem Tipp-Ereignis aufgerufen werden (iOS). Lädt auch die Aufnahmen vor. */
+/** Muss in einem Tipp-Ereignis aufgerufen werden (iOS). */
 export function entsperren() {
-  if (KANN) {
-    waehleStimme();
-    const u = new SpeechSynthesisUtterance(" ");
-    u.volume = 0;
-    speechSynthesis.speak(u);
-  }
-  for (const url of Object.values(AUFNAHMEN)) ladeAufnahme(url).catch(() => {});
+  if (!KANN) return;
+  waehleStimme();
+  const u = new SpeechSynthesisUtterance(" ");
+  u.volume = 0;
+  speechSynthesis.speak(u);
 }
 
 export function stoppe() {
   runde++;
   schlange = [];
   laeuft = false;
+  gerade = null;
   if (quelle) {
     try {
       quelle.onended = null;
@@ -143,7 +231,10 @@ export function stoppe() {
     } catch {}
     quelle = null;
   }
-  if (KANN) speechSynthesis.cancel();
+  if (KANN && (speechSynthesis.speaking || speechSynthesis.pending)) {
+    speechSynthesis.cancel();
+    zuletztAbgebrochen = Date.now();
+  }
 }
 
 /** Liest einen Text vor. anhaengen=true: nach dem aktuellen Text, sonst sofort. */

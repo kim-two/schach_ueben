@@ -2,12 +2,12 @@
 //
 // WICHTIG: Bei jeder Veröffentlichung VERSION erhöhen (und CACHE_VERSION in sw.js),
 // sonst sehen Geräte, die das Spiel schon geöffnet hatten, die alte Fassung.
-export const VERSION = "0.9.9";
+export const VERSION = "0.10.0";
 
 import { STATIONEN, KOMMENDE, GESCHICHTE } from "./stationen.js";
 import * as speicher from "./speicher.js";
-import { sprich, entsperren, setzeVorlesen, stoppe } from "./sprache.js";
-import { klang, klangEntsperren, setzeToene } from "./klang.js";
+import { sprich, entsperren, setzeVorlesen, stoppe, stimmenInfo, tonProtokoll, notiere } from "./sprache.js";
+import { klang, klangEntsperren, setzeToene, audioKontext, beiAudioZustand } from "./klang.js";
 import { zeigeAufgabe, SPRECHER } from "./spiel.js";
 import { figurSvg, brettSvg } from "./figuren.js";
 
@@ -287,6 +287,8 @@ function einstellungen() {
     <h2>Einstellungen</h2>
     <label class="schalter"><input type="checkbox" data-einst="vorlesen" ${daten.vorlesen ? "checked" : ""}> <span>Vorlesen</span></label>
     <label class="schalter"><input type="checkbox" data-einst="toene" ${daten.toene ? "checked" : ""}> <span>Töne</span></label>
+    <button class="knopf leise" data-aktion="tontest">🔊 Ton testen</button>
+    <pre class="ton-info" hidden></pre>
     <p class="klein">Tipp: In Safari über <b>Teilen → Zum Home-Bildschirm</b> wird das Spiel zur App und läuft auch ohne Internet.</p>
     <button class="knopf leise gefahr" data-aktion="loeschen">Fortschritt löschen</button>
     <button class="knopf" data-aktion="schliessen">Fertig</button>
@@ -306,6 +308,29 @@ function einstellungen() {
       o.remove();
       karte();
     }
+    if (a === "tontest") {
+      klangEntsperren();
+      entsperren();
+      klang("gut");
+      sprich("Hallo, ich bin Ole, die Eule. Die Wölfe lieben Schach. Sie lassen Hoppel nur frei, wenn wir sie beim Schach besiegen.", "eule");
+      sprich("Und so klingt die Stimme deines Geräts.", "erzaehler", true);
+      const info = o.querySelector(".ton-info");
+      const zeige = () => {
+        const ctx = audioKontext();
+        const st = stimmenInfo();
+        info.hidden = false;
+        info.textContent = [
+          `Audio: ${ctx ? ctx.state : "nicht gestartet"}`,
+          `Audio-Sitzung: ${navigator.audioSession ? navigator.audioSession.type : "–"}`,
+          `Gerätestimme: ${st.kann ? `${st.deutsch} deutsche Stimme(n), gewählt: ${st.gewaehlt}` : "nicht verfügbar"}`,
+          `Version: ${VERSION}`,
+          ...(tonProtokoll().length ? ["", "Meldungen:", ...tonProtokoll()] : ["", "Keine Fehlermeldungen."]),
+        ].join("\n");
+      };
+      zeige();
+      setTimeout(zeige, 2500);
+      setTimeout(zeige, 9000);
+    }
     if (a === "loeschen") {
       if (k.dataset.sicher) {
         daten = speicher.loesche();
@@ -319,6 +344,8 @@ function einstellungen() {
     }
   });
 }
+
+beiAudioZustand((z) => notiere(`Audio-Zustand: ${z}`));
 
 // Jedes Antippen weckt den Ton wieder auf (iOS hält ihn z. B. nach dem Wechsel in eine andere App an)
 document.addEventListener("pointerdown", klangEntsperren, { capture: true, passive: true });
